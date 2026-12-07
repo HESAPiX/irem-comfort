@@ -80,14 +80,15 @@ export const detectInitialLanguage = (): Language => {
   return 'tr';
 };
 
-async function uploadImageToGithub(dataUrl: string, folder: string = "site_images"): Promise<string> {
+async function uploadImageToLocal(dataUrl: string, folder: string = "site_images"): Promise<string> {
   if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith("data:image/")) {
     return dataUrl;
   }
   try {
+    const token = typeof window !== 'undefined' ? sessionStorage.getItem('ic_admin_session_token') || '' : '';
     const res = await fetch('/api/upload-image', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ image: dataUrl, folder })
     });
     const data = await res.json();
@@ -95,7 +96,7 @@ async function uploadImageToGithub(dataUrl: string, folder: string = "site_image
       return data.url;
     }
   } catch (err) {
-    console.error("Error uploading image to GitHub via API:", err);
+    console.error("Error uploading image to local server:", err);
   }
   return dataUrl;
 }
@@ -199,7 +200,7 @@ export interface DeploymentProgress {
   id?: string;
   repo?: string;
   branch?: string;
-  status: 'VALIDATING' | 'UPLOADING' | 'COMMITTED' | 'WAITING_VERCEL' | 'BUILDING' | 'DEPLOYING' | 'READY' | 'ERROR';
+  status: 'VALIDATING' | 'UPLOADING' | 'SAVING_LOCAL' | 'READY' | 'ERROR';
   stepIndex: number;
   logs: string[];
   durationSeconds?: number;
@@ -412,8 +413,6 @@ export const DEFAULT_SYSTEM_CONFIG: SystemConfig = {
   isDeploying: false,
   lastDeployedAt: null,
   deployingMessage: "Website update is in progress.\nThe new version will be available in about 1 minute.",
-  githubRepo: "HESAPiX/irem-comfort",
-  githubBranch: "main",
   stage1Text: "Sitemizin güncellenmesi tamamlanıyor, beklediğiniz için teşekkürler.",
   stage2Text: "Sitemiz güncellendi, hoş geldiniz!",
   deploymentVideo: "",
@@ -698,7 +697,7 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     fetch('/api/settings', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionStorage.getItem('ic_admin_session_token') || ''}` },
       body: JSON.stringify({ section: sectionName, data: payload, publish, _updatedAt: updatedAt }),
     })
       .then(res => res.json())
@@ -718,7 +717,7 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const updateHeroImage = async (url: string) => {
     setIsDirty(true);
-    const cleanUrl = await uploadImageToGithub(url, 'hero');
+    const cleanUrl = await uploadImageToLocal(url, 'hero');
     setImages(prev => {
       const next = { ...prev, heroImage: cleanUrl };
       saveSection('images', { images: next });
@@ -728,7 +727,7 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const updateHomeVisual = async (field: 'heroImage' | 'homeSecondaryImage', url: string) => {
     setIsDirty(true);
-    const cleanUrl = await uploadImageToGithub(url, field === 'heroImage' ? 'hero' : 'home');
+    const cleanUrl = await uploadImageToLocal(url, field === 'heroImage' ? 'hero' : 'home');
     setImages(prev => {
       const next = { ...prev, [field]: cleanUrl };
       saveSection('images', { images: next });
@@ -738,7 +737,7 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const updateAboutImage = async (url: string) => {
     setIsDirty(true);
-    const cleanUrl = await uploadImageToGithub(url, 'about');
+    const cleanUrl = await uploadImageToLocal(url, 'about');
     setImages(prev => {
       const next = { ...prev, aboutImage: cleanUrl };
       saveSection('images', { images: next });
@@ -748,7 +747,7 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const updateCraftsmanshipImage = async (stepNumber: string, url: string) => {
     setIsDirty(true);
-    const cleanUrl = await uploadImageToGithub(url, 'craftsmanship');
+    const cleanUrl = await uploadImageToLocal(url, 'craftsmanship');
     setImages(prev => {
       const next = {
         ...prev,
@@ -764,7 +763,7 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const updateCraftsmanshipHeroImage = async (url: string) => {
     setIsDirty(true);
-    const cleanUrl = await uploadImageToGithub(url, 'craftsmanship');
+    const cleanUrl = await uploadImageToLocal(url, 'craftsmanship');
     setImages(prev => {
       const next = { ...prev, craftsmanshipHeroImage: cleanUrl };
       saveSection('images', { images: next });
@@ -774,7 +773,7 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const updateCollectionImage = async (itemId: string, field: 'image' | 'secondaryImage', url: string) => {
     setIsDirty(true);
-    const cleanUrl = await uploadImageToGithub(url, 'products');
+    const cleanUrl = await uploadImageToLocal(url, 'products');
     setImages(prev => {
       const next = {
         ...prev,
@@ -823,10 +822,10 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsDirty(true);
     const processed = { ...newConfig };
     if (processed.posterUrl && processed.posterUrl.startsWith('data:image/')) {
-      processed.posterUrl = await uploadImageToGithub(processed.posterUrl, 'fair');
+      processed.posterUrl = await uploadImageToLocal(processed.posterUrl, 'fair');
     }
     if (processed.qrCodeUrl && processed.qrCodeUrl.startsWith('data:image/')) {
-      processed.qrCodeUrl = await uploadImageToGithub(processed.qrCodeUrl, 'fair');
+      processed.qrCodeUrl = await uploadImageToLocal(processed.qrCodeUrl, 'fair');
     }
     setFairConfig(prev => {
       const next = deepMerge(prev, processed);
@@ -872,10 +871,10 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsDirty(true);
     const itemToSave = { ...newItem };
     if (itemToSave.image && itemToSave.image.startsWith('data:image/')) {
-      itemToSave.image = await uploadImageToGithub(itemToSave.image, 'products');
+      itemToSave.image = await uploadImageToLocal(itemToSave.image, 'products');
     }
     if (itemToSave.secondaryImage && itemToSave.secondaryImage.startsWith('data:image/')) {
-      itemToSave.secondaryImage = await uploadImageToGithub(itemToSave.secondaryImage, 'products');
+      itemToSave.secondaryImage = await uploadImageToLocal(itemToSave.secondaryImage, 'products');
     }
     setCollectionItems(prev => {
       const next = prev.map(item => item.id === itemId ? deepMerge(item, itemToSave) : item);
@@ -888,10 +887,10 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsDirty(true);
     const itemToSave = { ...newItem };
     if (itemToSave.image && itemToSave.image.startsWith('data:image/')) {
-      itemToSave.image = await uploadImageToGithub(itemToSave.image, 'products');
+      itemToSave.image = await uploadImageToLocal(itemToSave.image, 'products');
     }
     if (itemToSave.secondaryImage && itemToSave.secondaryImage.startsWith('data:image/')) {
-      itemToSave.secondaryImage = await uploadImageToGithub(itemToSave.secondaryImage, 'products');
+      itemToSave.secondaryImage = await uploadImageToLocal(itemToSave.secondaryImage, 'products');
     }
     const id = `item-${Date.now()}`;
     const itemWithId: CollectionItem = { ...itemToSave, id };
@@ -921,7 +920,7 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsDirty(true);
     const stepToSave = { ...newStep };
     if (stepToSave.image && stepToSave.image.startsWith('data:image/')) {
-      stepToSave.image = await uploadImageToGithub(stepToSave.image, 'craftsmanship');
+      stepToSave.image = await uploadImageToLocal(stepToSave.image, 'craftsmanship');
     }
     setCraftsmanshipSteps(prev => {
       const next = prev.map(step => step.number === stepNumber ? deepMerge(step, stepToSave) : step);
@@ -977,7 +976,7 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsDirty(true);
     const slideToSave = { ...newSlide };
     if (slideToSave.image && slideToSave.image.startsWith('data:image/')) {
-      slideToSave.image = await uploadImageToGithub(slideToSave.image, 'about');
+      slideToSave.image = await uploadImageToLocal(slideToSave.image, 'about');
     }
     setAboutSlides(prev => {
       const next = prev.map(slide => slide.id === id ? deepMerge(slide, slideToSave) : slide);
@@ -990,7 +989,7 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsDirty(true);
     const slideToSave = { ...newSlide };
     if (slideToSave.image && slideToSave.image.startsWith('data:image/')) {
-      slideToSave.image = await uploadImageToGithub(slideToSave.image, 'about');
+      slideToSave.image = await uploadImageToLocal(slideToSave.image, 'about');
     }
     const newItem: AboutSlide = {
       ...slideToSave,
@@ -1256,33 +1255,25 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       localStorage.setItem('ic_admin_draft_settings_v1', JSON.stringify(restoredState));
     } catch (e) {}
 
-    // Geri yüklemeyi yalnızca ekranda bırakma; aynı tam paket yeni yayın sistemiyle
-    // GitHub'a da gönder. Böylece 12 ürün gizli sekmede / başka cihazda da kalıcı olur.
-    const repo = restoredSystemConfig.githubRepo || localStorage.getItem('irem_github_repo') || 'HESAPiX/irem-comfort';
-    const branch = restoredSystemConfig.githubBranch || localStorage.getItem('irem_github_branch') || 'main';
+    // Geri yüklenen ayarları SQLite'a yaz; sunucudaki yedek ve dosyalar korunur.
     const response = await fetch('/api/publish-settings', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionStorage.getItem('ic_admin_session_token') || ''}` },
       body: JSON.stringify({
-        settings: restoredState,
-        repo,
-        branch,
-        commitMessage: `Admin: ${restoredCollectionItems.length} ürünlük yedek geri yüklendi`
+        settings: restoredState
       })
     });
     const result = await response.json().catch(() => ({}));
 
     if (!response.ok || !result?.publishSuccess) {
-      throw new Error(result?.error || result?.details || "Yedek verileri GitHub'a yayınlanamadı.");
+      throw new Error(result?.error || 'Yedek verileri yerel veritabanına kaydedilemedi.');
     }
 
     setIsDirty(false);
     return {
       success: true,
       restoredCount: restoredCollectionItems.length,
-      message: result.changed === false
-        ? 'Yedek zaten GitHub ile aynı; veriler geri yüklendi.'
-        : "Yedek verileri GitHub'a kaydedildi ve Vercel yeni sürümü yayınlamaya başladı."
+      message: 'Yedek verileri yerel sunucuya kaydedildi.'
     };
   };
 
@@ -1296,13 +1287,10 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const timeout = window.setTimeout(() => controller.abort(), 45000);
       const res = await fetch('/api/publish-settings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionStorage.getItem('ic_admin_session_token') || ''}` },
         signal: controller.signal,
         body: JSON.stringify({
-          settings: currentStateObj,
-          repo: systemConfig.githubRepo || localStorage.getItem('irem_github_repo') || 'HESAPiX/irem-comfort',
-          branch: systemConfig.githubBranch || localStorage.getItem('irem_github_branch') || 'main',
-          commitMessage: 'Admin: Site değişiklikleri yayınlandı'
+          settings: currentStateObj
         })
       }).finally(() => window.clearTimeout(timeout));
       const data = await res.json().catch(() => ({}));
@@ -1314,12 +1302,12 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           localStorage.setItem('ic_admin_draft_settings_v1', JSON.stringify(finalSettings));
         } catch (e) {}
         setIsDirty(false);
-        return { success: true, message: '✓ Tüm değişiklikler ve yüklenen tüm fotoğraflar kalıcı olarak GitHub\'a kaydedildi!' };
+        return { success: true, message: '✓ Tüm değişiklikler ve görseller yerel sunucuya kaydedildi.' };
       }
     } catch (err) {
       console.error('Error in saveAllChanges:', err);
     }
-    return { success: false, message: "Ayarlar kaydedilirken GitHub'a yayınlama başarısız oldu." };
+    return { success: false, message: 'Ayarlar yerel sunucuya kaydedilemedi.' };
   };
 
   const discardUnsavedChanges = async () => {
@@ -1359,85 +1347,30 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     additionalState?: Record<string, any>
   ): Promise<{ success: boolean; message: string; logs?: string[]; durationString?: string; error?: string; commitSha?: string }> => {
     const startedAt = Date.now();
-    updateSystemConfig({ isDeploying: true, lastDeployedAt: new Date().toISOString() });
-
-    const repoToSend = systemConfig.githubRepo || localStorage.getItem('irem_github_repo') || 'HESAPiX/irem-comfort';
-    const branchToSend = systemConfig.githubBranch || localStorage.getItem('irem_github_branch') || 'main';
-    const freshStatePayload = getCurrentAdminState({
-      ...(additionalState || {}),
-      githubRepo: repoToSend,
-      githubBranch: branchToSend
-    });
-
-    const pushProgress = (status: DeploymentProgress['status'], stepIndex: number, logs: string[], commitSha?: string) => {
-      onProgress?.({
-        id: `publish_${Date.now()}`,
-        repo: repoToSend,
-        branch: branchToSend,
-        commitSha,
-        status,
-        stepIndex,
-        logs,
-        startTime: startedAt,
-        endTime: status === 'READY' || status === 'ERROR' ? Date.now() : undefined,
-        durationSeconds: Math.floor((Date.now() - startedAt) / 1000),
-        durationString: `${Math.max(1, Math.floor((Date.now() - startedAt) / 1000))}s`
-      });
-    };
-
     try {
-      pushProgress('VALIDATING', 1, ['✓ İçerik doğrulanıyor...', '✓ GitHub App kimliği hazırlanıyor...']);
-      const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 45000);
-
-      const response = await fetch('/api/publish-settings', {
+      const payload = { ...getCurrentAdminState(additionalState), _updatedAt: Date.now() };
+      const response = await fetch('/api/settings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          repo: repoToSend,
-          branch: branchToSend,
-          settings: freshStatePayload,
-          commitMessage: commitMessage || 'Admin: Site değişiklikleri yayınlandı'
-        })
-      }).finally(() => window.clearTimeout(timeout));
-
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionStorage.getItem('ic_admin_session_token') || ''}` },
+        body: JSON.stringify({ settings: payload })
+      });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data?.publishSuccess) {
-        const error = data?.error || data?.details || 'GitHub yayınlama başarısız.';
-        pushProgress('ERROR', 8, [`❌ ${error}`], data?.commitSha);
-        updateSystemConfig({ isDeploying: false });
+      if (!response.ok || !data?.success) {
+        const error = data?.error || 'Yerel sunucuya kayıt başarısız.';
         return { success: false, message: error, error, logs: [`❌ ${error}`] };
       }
-
-      const commitSha = data.commitSha;
-      const logs = [
-        data.changed === false ? '✓ Değişiklik yok; GitHub zaten güncel.' : '✓ Değişiklikler GitHub main dalına tek commit ile kaydedildi.',
-        commitSha ? `✓ Commit: ${commitSha.slice(0, 8)}` : '✓ GitHub doğrulaması tamamlandı.',
-        '✓ Vercel, main değişikliğini otomatik olarak Production deployuna alacak.'
-      ];
-      pushProgress('READY', 8, logs, commitSha);
       setIsDirty(false);
-      lastSavedSettingsRef.current = data.settings || freshStatePayload;
+      lastSavedSettingsRef.current = data.settings || payload;
       lastUpdatedTimestampRef.current = data.settings?._updatedAt || Date.now();
       try {
         localStorage.setItem('ic_admin_draft_settings_v1', JSON.stringify(lastSavedSettingsRef.current));
       } catch (e) {}
-      updateSystemConfig({ isDeploying: false, lastDeployedAt: new Date().toISOString() });
-
-      return {
-        success: true,
-        message: data.changed === false ? '✓ Değişiklik yok. Site zaten güncel.' : '✓ Değişiklikler GitHub\'a kaydedildi. Vercel otomatik yayınlamayı başlattı.',
-        logs,
-        durationString: `${Math.max(1, Math.floor((Date.now() - startedAt) / 1000))}s`,
-        commitSha
-      };
+      const logs = ['✓ Değişiklikler SQLite veritabanına kaydedildi.'];
+      onProgress?.({ id:`local_${Date.now()}`, repo:'local', branch:'local', status:'READY', stepIndex:1, logs, durationSeconds:Math.floor((Date.now()-startedAt)/1000), durationString:`${Math.max(1,Math.floor((Date.now()-startedAt)/1000))}s` });
+      return { success:true, message:'✓ Değişiklikler yerel sunucuya kaydedildi.', logs, durationString:`${Math.max(1,Math.floor((Date.now()-startedAt)/1000))}s` };
     } catch (err: any) {
-      const error = err?.name === 'AbortError'
-        ? 'GitHub yayınlama 45 saniyede tamamlanmadı. İşlem sunucuda devam ediyor olabilir; tekrar basmadan önce GitHub commitini kontrol edin.'
-        : (err?.message || 'Sunucuyla bağlantı kurulurken hata oluştu.');
-      pushProgress('ERROR', 8, [`❌ ${error}`]);
-      updateSystemConfig({ isDeploying: false });
+      const error = err?.message || 'Yerel sunucuya kayıt sırasında hata oluştu.';
+      onProgress?.({ id:`local_${Date.now()}`, repo:'local', branch:'local', status:'ERROR', stepIndex:1, logs:[`❌ ${error}`], durationSeconds:Math.floor((Date.now()-startedAt)/1000), durationString:`${Math.max(1,Math.floor((Date.now()-startedAt)/1000))}s` });
       return { success: false, message: error, error, logs: [`❌ ${error}`] };
     }
   };

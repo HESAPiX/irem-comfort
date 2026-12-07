@@ -1,122 +1,198 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { createHmac, timingSafeEqual, randomBytes, randomUUID, createCipheriv, createDecipheriv } from 'node:crypto';
+import { Router, type Request, type Response } from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createCipheriv, createDecipheriv, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { DATA_DIRS, dataPath, db, assertPdf, assertSafeFilename } from './local-store';
+import { isAdminRequest } from './local-auth';
 
-type Pdf = { id:string; title:string; filename:string; size:number; chunks:number };
-type Group = { id:string; name:string; description:string; enabled:boolean; shareToken:string; catalogs:Pdf[] };
-type Store = { groups:Group[] };
-const OWNER=process.env.PRIVATE_CATALOG_GITHUB_OWNER||'kadirkarga25-rgb';
-const REPO=process.env.PRIVATE_CATALOG_GITHUB_REPO||'irem-comfort';
-const DATA_BRANCH=process.env.PRIVATE_CATALOG_DATA_BRANCH||'private-catalog-data';
-const GH_TOKEN=process.env.GITHUB_PRIVATE_CATALOG_TOKEN||process.env.GITHUB_TOKEN||'';
-const ADMIN_SECRET=process.env.ADMIN_SESSION_SECRET||process.env.ADMIN_PASSWORD||'irem-comfort-admin-session-secret';
-const ENC_KEY_RAW=process.env.PRIVATE_CATALOG_ENCRYPTION_KEY||'';
-const STORE_PATH='private-catalog-data/store.enc';
-const API='https://api.github.com';
-const GH_HEADERS={Authorization:`Bearer ${GH_TOKEN}`,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
-function reply(res:VercelResponse,status:number,data:unknown){res.setHeader('Cache-Control','private, no-store, max-age=0');return res.status(status).json(data);}
-function equal(a:string,b:string){const x=Buffer.from(a);const y=Buffer.from(b);return x.length===y.length&&timingSafeEqual(x,y);}
-function isAdminToken(token:string){
- if(!ADMIN_SECRET||!token.startsWith('sess2_'))return false;
- const [payload,sig]=token.slice(6).split('.');if(!payload||!sig)return false;
- const expected=createHmac('sha256',ADMIN_SECRET).update(payload).digest('base64url');if(!equal(sig,expected))return false;
- try{const p=JSON.parse(Buffer.from(payload,'base64url').toString('utf8'));return Number(p.exp)>Date.now();}catch{return false;}
-}
-function isAdmin(req:VercelRequest){const h=String(req.headers.authorization||'');return h.startsWith('Bearer ')&&isAdminToken(h.slice(7));}
-function keyBytes(){const b=Buffer.from(ENC_KEY_RAW,'base64');if(b.length!==32)throw new Error('PRIVATE_CATALOG_ENCRYPTION_KEY 32 baytlık Base64 anahtar olmalı.');return b;}
-function seal(input:Buffer){const iv=randomBytes(12);const c=createCipheriv('aes-256-gcm',keyBytes(),iv);const data=Buffer.concat([c.update(input),c.final()]);return Buffer.from(JSON.stringify({iv:iv.toString('base64'),tag:c.getAuthTag().toString('base64'),data:data.toString('base64')}),'utf8');}
-function unseal(input:Buffer){const x=JSON.parse(input.toString('utf8'));const d=createDecipheriv('aes-256-gcm',keyBytes(),Buffer.from(x.iv,'base64'));d.setAuthTag(Buffer.from(x.tag,'base64'));return Buffer.concat([d.update(Buffer.from(x.data,'base64')),d.final()]);}
-function pathForChunk(groupId:string,fileId:string,index:number){return `private-catalog-data/objects/${groupId}/${fileId}/${String(index).padStart(5,'0')}.enc`;}
-async function gh(path:string,init:RequestInit={}){if(!GH_TOKEN)throw new Error('GitHub depolaması için GITHUB_PRIVATE_CATALOG_TOKEN ayarlanmalı.');const r=await fetch(`${API}/repos/${OWNER}/${REPO}${path}`,{...init,headers:{...GH_HEADERS,...(init.headers||{})}});return r;}
-async function ensureBranch(){
- const ref=await gh(`/git/ref/heads/${DATA_BRANCH}`);
- if(ref.ok)return;
- if(ref.status!==404)throw new Error(`GitHub dalı kontrol edilemedi (${ref.status}).`);
- const base=await gh('/git/ref/heads/main');if(!base.ok)throw new Error('GitHub main dalı okunamadı.');
- const j:any=await base.json();
- const created=await gh('/git/refs',{method:'POST',body:JSON.stringify({ref:`refs/heads/${DATA_BRANCH}`,sha:j.object.sha})});
- if(!created.ok&&created.status!==422)throw new Error('Özel katalog veri dalı oluşturulamadı.');
-}
-async function readFile(path:string):Promise<{bytes:Buffer;sha:string}|null>{
- const r=await gh(`/contents/${path}?ref=${encodeURIComponent(DATA_BRANCH)}`);
- if(r.status===404)return null;if(!r.ok)throw new Error(`GitHub dosyası okunamadı (${r.status}).`);
- const j:any=await r.json();if(!j.content)throw new Error('GitHub dosya içeriği boş.');
- return {bytes:Buffer.from(String(j.content).replace(/\n/g,''),'base64'),sha:j.sha};
-}
-async function writeFile(path:string,bytes:Buffer,message:string){
- const old=await readFile(path);
- const r=await gh(`/contents/${path}`,{method:'PUT',body:JSON.stringify({message,branch:DATA_BRANCH,content:bytes.toString('base64'),...(old?{sha:old.sha}:{})})});
- if(!r.ok){const j:any=await r.json().catch(()=>({}));throw new Error(j.message||`GitHub dosyası yazılamadı (${r.status}).`);}
-}
-async function readStore():Promise<Store>{
- const f=await readFile(STORE_PATH);if(!f)return{groups:[]};
- try{return JSON.parse(unseal(f.bytes).toString('utf8')) as Store;}catch{throw new Error('Özel katalog kayıtları çözülemedi. Şifreleme anahtarını kontrol et.');}
-}
-async function writeStore(store:Store){await writeFile(STORE_PATH,seal(Buffer.from(JSON.stringify(store),'utf8')),'Update encrypted private catalog metadata');}
-async function deleteFile(path:string){const old=await readFile(path);if(!old)return;const r=await gh(`/contents/${path}`,{method:'DELETE',body:JSON.stringify({message:'Remove private catalog encrypted object',branch:DATA_BRANCH,sha:old.sha})});if(!r.ok&&r.status!==404)throw new Error(`GitHub dosyası silinemedi (${r.status}).`);}
-async function deletePdfChunks(groupId:string,p:Pdf){for(let i=0;i<p.chunks;i++)await deleteFile(pathForChunk(groupId,p.id,i));}
-async function readCatalogPdf(groupId:string,p:Pdf){
- const chunks:Buffer[]=[];
- for(let i=0;i<p.chunks;i++){const f=await readFile(pathForChunk(groupId,p.id,i));if(!f)throw new Error('PDF parçası eksik.');chunks.push(unseal(f.bytes));}
- return Buffer.concat(chunks);
-}
-function filenameSafe(s:string){return s.replace(/[^\w.\- ()ğüşöçıİĞÜŞÖÇ]/gi,'_').slice(0,180)||'catalog.pdf';}
-export default async function handler(req:VercelRequest,res:VercelResponse){
- if(!GH_TOKEN)return reply(res,503,{error:'GitHub depolaması ayarlanmamış. Vercel ortam değişkenlerine GITHUB_PRIVATE_CATALOG_TOKEN ekle.'});
- if(!ENC_KEY_RAW)return reply(res,503,{error:'Özel katalog şifreleme anahtarı ayarlanmamış. PRIVATE_CATALOG_ENCRYPTION_KEY ekle.'});
- try{await ensureBranch();}catch(e:any){return reply(res,503,{error:e?.message||'GitHub veri dalına erişilemedi.'});}
+type GroupRow = { id: string; name: string; description: string; enabled: number; share_token_enc: string; created_at: number };
+type FileRow = { id: string; group_id: string; title: string; filename: string; size: number; chunks: number; created_at: number };
+const router = Router();
+const CHUNK_SIZE = 450 * 1024;
+const MAX_SIZE = 80 * 1024 * 1024;
+const TOKEN = /^[A-Za-z0-9_-]{32,100}$/;
+const UUID = /^[a-f0-9-]{36}$/i;
 
- if(req.method==='GET'&&typeof req.query.share==='string'&&typeof req.query.pdf!=='string'){
-  try{const store=await readStore();const g=store.groups.find(x=>x.enabled&&x.shareToken===req.query.share);if(!g)return reply(res,404,{error:'Bu paylaşım bağlantısı geçersiz veya kapatılmış.'});
-   return reply(res,200,{group:{id:g.id,name:g.name,description:g.description,catalogs:g.catalogs.map(({id,title,filename,size})=>({id,title,filename,size}))}});
-  }catch(e:any){return reply(res,500,{error:e?.message||'Katalog grubu okunamadı.'});}
- }
- if(req.method==='GET'&&typeof req.query.share==='string'&&typeof req.query.pdf==='string'){
-  try{const store=await readStore();const g=store.groups.find(x=>x.enabled&&x.shareToken===req.query.share);const p=g?.catalogs.find(x=>x.id===req.query.pdf);if(!g||!p)return reply(res,404,{error:'Katalog bulunamadı veya bağlantı iptal edildi.'});
-   const pdf=await readCatalogPdf(g.id,p);res.status(200);res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Length',String(pdf.length));res.setHeader('Content-Disposition',`inline; filename*=UTF-8''${encodeURIComponent(p.filename)}`);res.setHeader('Cache-Control','private, no-store, max-age=0');return res.end(pdf);
-  }catch(e:any){return reply(res,500,{error:e?.message||'PDF okunamadı.'});}
- }
- if(!isAdmin(req))return reply(res,401,{error:'Yönetici oturumu gerekli.'});
- try{
-  const store=await readStore();
-  if(req.method==='GET')return reply(res,200,{groups:store.groups});
-  if(req.method==='POST'){
-   const b=req.body||{};
-   if(b.action==='create-group'){
-    if(!String(b.name||'').trim())return reply(res,400,{error:'Grup adı gerekli.'});
-    const g:Group={id:randomUUID(),name:String(b.name).trim().slice(0,120),description:String(b.description||'').trim().slice(0,500),enabled:true,shareToken:randomBytes(32).toString('base64url'),catalogs:[]};
-    store.groups.unshift(g);await writeStore(store);return reply(res,201,{group:g});
-   }
-   if(b.action==='upload-init'){
-    const g=store.groups.find(x=>x.id===b.groupId);if(!g)return reply(res,404,{error:'Grup bulunamadı.'});
-    const filename=filenameSafe(String(b.filename||'Katalog.pdf'));if(!filename.toLowerCase().endsWith('.pdf'))return reply(res,400,{error:'Yalnızca PDF yüklenebilir.'});
-    if(!Number.isFinite(Number(b.size))||Number(b.size)<=0||Number(b.size)>80*1024*1024)return reply(res,400,{error:'PDF 80 MB veya daha küçük olmalı.'});
-    return reply(res,200,{fileId:randomUUID(),filename,size:Number(b.size),chunkSize:450*1024});
-   }
-   if(b.action==='upload-chunk'){
-    const g=store.groups.find(x=>x.id===b.groupId);if(!g)return reply(res,404,{error:'Grup bulunamadı.'});
-    const idx=Number(b.index),total=Number(b.total);if(!/^[a-f0-9-]{20,40}$/i.test(String(b.fileId||''))||!Number.isInteger(idx)||!Number.isInteger(total)||total<1||total>200||idx<0||idx>=total)return reply(res,400,{error:'Yükleme parçası geçersiz.'});
-    const raw=Buffer.from(String(b.chunkBase64||''),'base64');if(!raw.length||raw.length>460*1024)return reply(res,400,{error:'Yükleme parçası boyutu geçersiz.'});
-    await writeFile(pathForChunk(g.id,String(b.fileId),idx),seal(raw),`Upload private catalog chunk ${idx+1}/${total}`);
-    return reply(res,200,{ok:true,index:idx});
-   }
-   if(b.action==='upload-finish'){
-    const g=store.groups.find(x=>x.id===b.groupId);if(!g)return reply(res,404,{error:'Grup bulunamadı.'});
-    const fileId=String(b.fileId||''),chunks=Number(b.chunks),size=Number(b.size),filename=filenameSafe(String(b.filename||'Katalog.pdf'));
-    if(!/^[a-f0-9-]{20,40}$/i.test(fileId)||!Number.isInteger(chunks)||chunks<1||chunks>200||!Number.isFinite(size)||size<=0)return reply(res,400,{error:'Yükleme bilgileri geçersiz.'});
-    g.catalogs.push({id:fileId,title:filename.replace(/\.pdf$/i,''),filename,size,chunks});await writeStore(store);return reply(res,201,{ok:true});
-   }
-   return reply(res,400,{error:'Bilinmeyen işlem.'});
-  }
-  if(req.method==='PATCH'){
-   const {action,groupId}=req.body||{};const g=store.groups.find(x=>x.id===groupId);if(!g)return reply(res,404,{error:'Grup bulunamadı.'});
-   if(action==='rotate-link')g.shareToken=randomBytes(32).toString('base64url');
-   else if(action==='disable-group')g.enabled=false;
-   else if(action==='enable-group')g.enabled=true;
-   else if(action==='delete-group'){for(const p of g.catalogs)await deletePdfChunks(g.id,p);store.groups=store.groups.filter(x=>x.id!==groupId);await writeStore(store);return reply(res,200,{ok:true});}
-   else if(typeof action==='string'&&action.startsWith('remove-pdf:')){const id=action.slice('remove-pdf:'.length);const p=g.catalogs.find(x=>x.id===id);if(p)await deletePdfChunks(g.id,p);g.catalogs=g.catalogs.filter(x=>x.id!==id);}
-   else return reply(res,400,{error:'Bilinmeyen işlem.'});
-   await writeStore(store);return reply(res,200,{ok:true});
-  }
-  res.setHeader('Allow','GET, POST, PATCH');return reply(res,405,{error:'Method not allowed.'});
- }catch(e:any){return reply(res,500,{error:e?.message||'GitHub katalog işlemi başarısız.'});}
+function keyBytes(): Buffer {
+  const key = Buffer.from(process.env.PRIVATE_CATALOG_ENCRYPTION_KEY || '', 'base64');
+  if (key.length !== 32) throw new Error('PRIVATE_CATALOG_ENCRYPTION_KEY must be a base64-encoded 32-byte key.');
+  return key;
 }
+function encrypt(input: Buffer): Buffer {
+  const iv = randomBytes(12), cipher = createCipheriv('aes-256-gcm', keyBytes(), iv);
+  const encrypted = Buffer.concat([cipher.update(input), cipher.final()]);
+  return Buffer.from(JSON.stringify({ v:1, iv:iv.toString('base64'), tag:cipher.getAuthTag().toString('base64'), data:encrypted.toString('base64') }));
+}
+function decrypt(input: Buffer): Buffer {
+  const record = JSON.parse(input.toString('utf8'));
+  if (record.v !== 1) throw new Error('Unsupported encrypted object.');
+  const decipher = createDecipheriv('aes-256-gcm', keyBytes(), Buffer.from(record.iv, 'base64'));
+  decipher.setAuthTag(Buffer.from(record.tag, 'base64'));
+  return Buffer.concat([decipher.update(Buffer.from(record.data, 'base64')), decipher.final()]);
+}
+function protectToken(token: string): string { return encrypt(Buffer.from(token)).toString('base64'); }
+function revealToken(value: string): string { return decrypt(Buffer.from(value, 'base64')).toString('utf8'); }
+function chunkPath(groupId: string, fileId: string, index: number): string {
+  if (!UUID.test(groupId) || !UUID.test(fileId)) throw new Error('Invalid private catalog id.');
+  return dataPath('privateCatalogs', groupId, fileId, `${String(index).padStart(5, '0')}.enc`);
+}
+function ensurePrivateRoot(): void {
+  if (process.platform !== 'win32') fs.chmodSync(DATA_DIRS.privateCatalogs, 0o700);
+}
+function equalToken(a: string, b: string): boolean {
+  const aa = Buffer.from(a), bb = Buffer.from(b);
+  return aa.length === bb.length && timingSafeEqual(aa, bb);
+}
+function send(res: Response, status: number, value: unknown) {
+  res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+  return res.status(status).json(value);
+}
+function allGroups(): GroupRow[] { return db.prepare('SELECT * FROM private_catalog_groups ORDER BY created_at DESC').all() as GroupRow[]; }
+function filesForGroup(id: string) { return db.prepare('SELECT * FROM private_catalog_files WHERE group_id=? ORDER BY created_at DESC').all(id) as FileRow[]; }
+function publicGroup(group: GroupRow) {
+  return { id:group.id, name:group.name, description:group.description, enabled:Boolean(group.enabled), shareToken:revealToken(group.share_token_enc),
+    catalogs:filesForGroup(group.id).map((f) => ({ id:f.id, title:f.title, filename:f.filename, size:f.size })) };
+}
+function getShareGroup(token: string): GroupRow | undefined {
+  if (!TOKEN.test(token)) return undefined;
+  return allGroups().find((group) => group.enabled === 1 && equalToken(revealToken(group.share_token_enc), token));
+}
+function clean(value: unknown, max: number): string { return String(value ?? '').trim().slice(0, max); }
+
+router.get('/', (req: Request, res: Response) => {
+  const share = typeof req.query.share === 'string' ? req.query.share : '';
+  if (share && !req.query.pdf) {
+    try {
+      const group = getShareGroup(share);
+      if (!group) return send(res, 404, { error:'Bu paylaşım bağlantısı geçersiz veya kapatılmış.' });
+      return send(res, 200, { group:{ id:group.id, name:group.name, description:group.description,
+        catalogs:filesForGroup(group.id).map((f) => ({ id:f.id, title:f.title, filename:f.filename, size:f.size })) } });
+    } catch { return send(res, 503, { error:'Özel katalog servisi yapılandırılmamış.' }); }
+  }
+  if (share && typeof req.query.pdf === 'string') {
+    try {
+      const group = getShareGroup(share);
+      const id = String(req.query.pdf);
+      const file = group && UUID.test(id) ? db.prepare('SELECT * FROM private_catalog_files WHERE id=? AND group_id=?').get(id, group.id) as FileRow | undefined : undefined;
+      if (!group || !file) return send(res, 404, { error:'Katalog bulunamadı veya bağlantı iptal edildi.' });
+      const parts: Buffer[] = [];
+      for (let i=0; i<file.chunks; i++) parts.push(decrypt(fs.readFileSync(chunkPath(group.id, file.id, i))));
+      const pdf = Buffer.concat(parts);
+      assertPdf(pdf);
+      res.status(200).set({ 'Content-Type':'application/pdf', 'Content-Length':String(pdf.length),
+        'Content-Disposition':`inline; filename*=UTF-8''${encodeURIComponent(file.filename)}`, 'Cache-Control':'private, no-store, max-age=0', 'X-Content-Type-Options':'nosniff' });
+      return res.end(pdf);
+    } catch { return send(res, 404, { error:'PDF okunamadı.' }); }
+  }
+  if (!isAdminRequest(req)) return send(res, 401, { error:'Yönetici oturumu gerekli.' });
+  try {
+    ensurePrivateRoot();
+    // An interrupted upload cannot persist indefinitely.
+    const expired = db.prepare('SELECT id,group_id FROM private_upload_sessions WHERE created_at < ?').all(Date.now() - 24*60*60*1000) as { id:string; group_id:string }[];
+    const purge = db.transaction(() => {
+      for (const item of expired) db.prepare('DELETE FROM private_upload_sessions WHERE id=?').run(item.id);
+    });
+    purge();
+    for (const item of expired) fs.rmSync(dataPath('privateCatalogs', item.group_id, item.id), { recursive:true, force:true });
+    return send(res, 200, { groups:allGroups().map(publicGroup) });
+  } catch { return send(res, 503, { error:'Özel katalog servisi kullanılamıyor.' }); }
+});
+
+router.post('/', (req: Request, res: Response) => {
+  if (!isAdminRequest(req)) return send(res, 401, { error:'Yönetici oturumu gerekli.' });
+  const body = req.body || {};
+  try {
+    keyBytes();
+    ensurePrivateRoot();
+    if (body.action === 'create-group') {
+      const name = clean(body.name, 120);
+      if (!name) return send(res, 400, { error:'Grup adı gerekli.' });
+      const token = randomBytes(32).toString('base64url'), id = randomUUID();
+      db.prepare(`INSERT INTO private_catalog_groups(id,name,description,enabled,share_token_enc,created_at) VALUES(?,?,?,1,?,?)`)
+        .run(id, name, clean(body.description, 500), protectToken(token), Date.now());
+      const row = db.prepare('SELECT * FROM private_catalog_groups WHERE id=?').get(id) as GroupRow;
+      return send(res, 201, { group:publicGroup(row) });
+    }
+    if (body.action === 'upload-init') {
+      const groupId = clean(body.groupId, 40), filename = assertSafeFilename(clean(body.filename, 180), 'Catalog.pdf'), size = Number(body.size);
+      if (!UUID.test(groupId) || !db.prepare('SELECT id FROM private_catalog_groups WHERE id=?').get(groupId)) return send(res, 404, { error:'Grup bulunamadı.' });
+      if (!filename.toLowerCase().endsWith('.pdf') || !Number.isInteger(size) || size < 8 || size > MAX_SIZE) return send(res, 400, { error:'Geçerli bir PDF ve en fazla 80 MB dosya yükleyin.' });
+      const fileId = randomUUID();
+      db.prepare('INSERT INTO private_upload_sessions(id,group_id,filename,expected_size,created_at) VALUES(?,?,?,?,?)').run(fileId, groupId, filename, size, Date.now());
+      return send(res, 200, { fileId, filename, size, chunkSize:CHUNK_SIZE });
+    }
+    if (body.action === 'upload-chunk') {
+      const groupId = clean(body.groupId, 40), fileId = clean(body.fileId, 40), index = Number(body.index), total = Number(body.total);
+      if (!UUID.test(groupId) || !UUID.test(fileId) || !Number.isInteger(index) || !Number.isInteger(total) || total < 1 || total > 200 || index < 0 || index >= total) return send(res, 400, { error:'Yükleme parçası geçersiz.' });
+      const session = db.prepare('SELECT * FROM private_upload_sessions WHERE id=? AND group_id=?').get(fileId, groupId) as { id:string; expected_size:number } | undefined;
+      if (!session || total !== Math.ceil(session.expected_size / CHUNK_SIZE)) return send(res, 404, { error:'Yükleme oturumu bulunamadı.' });
+      const raw = Buffer.from(String(body.chunkBase64 || ''), 'base64');
+      const expectedChunkLength = index === total - 1 ? session.expected_size - CHUNK_SIZE * index : CHUNK_SIZE;
+      if (raw.length !== expectedChunkLength || raw.length > CHUNK_SIZE) return send(res, 400, { error:'Yükleme parçası boyutu geçersiz.' });
+      const target = chunkPath(groupId, fileId, index);
+      fs.mkdirSync(path.dirname(target), { recursive:true, mode:0o700 });
+      if (process.platform !== 'win32') fs.chmodSync(path.dirname(target), 0o700);
+      const temporary = `${target}.${randomUUID()}.tmp`;
+      fs.writeFileSync(temporary, encrypt(raw), { mode:0o600, flag:'wx' });
+      fs.renameSync(temporary, target);
+      db.prepare(`INSERT INTO private_upload_chunks(session_id,chunk_index,size) VALUES(?,?,?)
+        ON CONFLICT(session_id,chunk_index) DO UPDATE SET size=excluded.size`).run(fileId, index, raw.length);
+      return send(res, 200, { ok:true, index });
+    }
+    if (body.action === 'upload-finish') {
+      const groupId = clean(body.groupId, 40), fileId = clean(body.fileId, 40);
+      if (!UUID.test(groupId) || !UUID.test(fileId)) return send(res, 400, { error:'Yükleme bilgileri geçersiz.' });
+      const session = db.prepare('SELECT * FROM private_upload_sessions WHERE id=? AND group_id=?').get(fileId, groupId) as { id:string; filename:string; expected_size:number } | undefined;
+      const group = db.prepare('SELECT id FROM private_catalog_groups WHERE id=?').get(groupId);
+      if (!session || !group) return send(res, 404, { error:'Yükleme oturumu bulunamadı.' });
+      const chunks = db.prepare('SELECT chunk_index,size FROM private_upload_chunks WHERE session_id=? ORDER BY chunk_index').all(fileId) as { chunk_index:number; size:number }[];
+      const expectedCount = Math.ceil(session.expected_size / CHUNK_SIZE);
+      if (chunks.length !== expectedCount || chunks.some((c, i) => c.chunk_index !== i) || chunks.reduce((sum,c)=>sum+c.size,0) !== session.expected_size) return send(res, 409, { error:'PDF yüklemesi tamamlanmadı.' });
+      const first = decrypt(fs.readFileSync(chunkPath(groupId, fileId, 0)));
+      if (first.length < 8 || first.subarray(0,5).toString('ascii') !== '%PDF-') return send(res, 400, { error:'Yüklenen dosya geçerli PDF değil.' });
+      const title = session.filename.replace(/\.pdf$/i, '');
+      const commit = db.transaction(() => {
+        db.prepare(`INSERT INTO private_catalog_files(id,group_id,title,filename,size,chunks,created_at) VALUES(?,?,?,?,?,?,?)`)
+          .run(fileId, groupId, title, session.filename, session.expected_size, expectedCount, Date.now());
+        db.prepare('DELETE FROM private_upload_sessions WHERE id=?').run(fileId);
+      });
+      commit();
+      return send(res, 201, { ok:true });
+    }
+    return send(res, 400, { error:'Bilinmeyen işlem.' });
+  } catch (error) {
+    console.error('Private catalog operation failed.');
+    return send(res, 500, { error:'Özel katalog işlemi tamamlanamadı.' });
+  }
+});
+
+router.patch('/', (req: Request, res: Response) => {
+  if (!isAdminRequest(req)) return send(res, 401, { error:'Yönetici oturumu gerekli.' });
+  const action = clean(req.body?.action, 80), groupId = clean(req.body?.groupId, 40);
+  if (!UUID.test(groupId)) return send(res, 400, { error:'Grup kimliği geçersiz.' });
+  const group = db.prepare('SELECT * FROM private_catalog_groups WHERE id=?').get(groupId) as GroupRow | undefined;
+  if (!group) return send(res, 404, { error:'Grup bulunamadı.' });
+  try {
+    if (action === 'rotate-link') db.prepare('UPDATE private_catalog_groups SET share_token_enc=? WHERE id=?').run(protectToken(randomBytes(32).toString('base64url')), groupId);
+    else if (action === 'disable-group') db.prepare('UPDATE private_catalog_groups SET enabled=0 WHERE id=?').run(groupId);
+    else if (action === 'enable-group') db.prepare('UPDATE private_catalog_groups SET enabled=1 WHERE id=?').run(groupId);
+    else if (action === 'delete-group') {
+      const files = filesForGroup(groupId);
+      db.prepare('DELETE FROM private_catalog_groups WHERE id=?').run(groupId);
+      fs.rmSync(dataPath('privateCatalogs', groupId), { recursive:true, force:true });
+      return send(res, 200, { ok:true, deletedFiles:files.length });
+    } else if (action.startsWith('remove-pdf:')) {
+      const fileId = action.slice('remove-pdf:'.length);
+      if (!UUID.test(fileId)) return send(res, 400, { error:'PDF kimliği geçersiz.' });
+      const file = db.prepare('SELECT * FROM private_catalog_files WHERE id=? AND group_id=?').get(fileId, groupId) as FileRow | undefined;
+      if (!file) return send(res, 404, { error:'PDF bulunamadı.' });
+      db.prepare('DELETE FROM private_catalog_files WHERE id=? AND group_id=?').run(fileId, groupId);
+      fs.rmSync(dataPath('privateCatalogs', groupId, fileId), { recursive:true, force:true });
+    } else return send(res, 400, { error:'Bilinmeyen işlem.' });
+    return send(res, 200, { ok:true });
+  } catch {
+    return send(res, 500, { error:'Özel katalog işlemi tamamlanamadı.' });
+  }
+});
+
+export default router;

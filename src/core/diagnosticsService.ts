@@ -10,7 +10,7 @@ import { configCenter } from './configCenter';
 
 export interface DiagnosticItem {
   id: string;
-  category: 'Assets' | 'SEO' | 'GitHub' | 'CRM' | 'AI' | 'Config' | 'Security';
+  category: 'Assets' | 'SEO' | 'LocalStorage' | 'CRM' | 'AI' | 'Config' | 'Security';
   severity: 'info' | 'warning' | 'error';
   title: string;
   message: string;
@@ -83,33 +83,7 @@ export class DiagnosticsService {
       });
     }
 
-    // 3. Check GitHub API & Deployment Readiness
-    const ghRepo = config.deployment.githubRepo;
-    if (!ghRepo || !ghRepo.includes('/')) {
-      items.push({
-        id: 'diag-gh-01',
-        category: 'GitHub',
-        severity: 'error',
-        title: 'Geçersiz GitHub Repositorisi',
-        message: 'GitHub depo adı kullanıcıAdi/depoAdi formatında tanımlanmamış.',
-        recommendation: 'Dağıtım ayarlarından geçerli GitHub deposunu tanımlayın.'
-      });
-    }
-
-    // 4. Security Audit
-    const ghToken = localStorage.getItem('irem_github_token');
-    if (!ghToken) {
-      items.push({
-        id: 'diag-sec-01',
-        category: 'Security',
-        severity: 'warning',
-        title: 'GitHub Kişisel Erişim Jetonu (PAT) Tanımlanmamış',
-        message: 'Canlı GitHub senkronizasyonu için PAT token girilmemiş.',
-        recommendation: 'Yönetici panelinden GitHub Token tanımlayarak otomatik commitleri aktifleştirin.'
-      });
-    }
-
-    // 5. Service Registry Health Audit
+    // 3. Service Registry Health Audit
     const services = serviceRegistry.getAllServices();
     const criticalServices = services.filter(s => s.status === 'Critical');
     if (criticalServices.length > 0) {

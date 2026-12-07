@@ -59,24 +59,36 @@ export class ConversationLoggerService {
 
   private loadSessions() {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        this.sessions = JSON.parse(saved);
-      } else {
-        this.sessions = this.generateSampleInitialLogs();
-        this.saveSessions();
-      }
-    } catch {
-      this.sessions = this.generateSampleInitialLogs();
+      const saved = typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+      this.sessions = saved ? JSON.parse(saved) : [];
+      if (saved) void this.saveSessions().then(() => localStorage.removeItem(STORAGE_KEY));
+    } catch { this.sessions = []; }
+  }
+
+  private async saveSessions(): Promise<void> {
+    if (typeof window === 'undefined') return;
+    try {
+      const response = await fetch('/api/conversations/bulk', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({sessions:this.sessions.slice(0,500)})
+      });
+      if (!response.ok) throw new Error(`Conversation save failed (${response.status})`);
+      localStorage.removeItem(STORAGE_KEY);
+    } catch (error) {
+      console.warn('Conversation logs could not be saved to local server:', error);
     }
   }
 
-  private saveSessions() {
+  public async hydrateFromServer(): Promise<void> {
+    if (typeof window === 'undefined') return;
+    const token = sessionStorage.getItem('ic_admin_session_token') || '';
+    if (!token) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.sessions));
-    } catch {
-      // Storage fallback
-    }
+      const response = await fetch('/api/conversations', {cache:'no-store',headers:{Authorization:`Bearer ${token}`}});
+      if (!response.ok) return;
+      const data = await response.json();
+      if (Array.isArray(data.sessions)) this.sessions = data.sessions;
+    } catch (error) { console.warn('Conversation history server hydration failed:', error); }
   }
 
   private generateSampleInitialLogs(): ConversationLogSession[] {

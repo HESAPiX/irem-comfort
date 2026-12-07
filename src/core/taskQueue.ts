@@ -7,13 +7,11 @@ import { loggerService } from './loggerService';
 import { eventBus } from './eventBus';
 
 export type TaskType = 
-  | 'GitHubUpload' 
   | 'ImageProcessing' 
   | 'KnowledgeReindex' 
   | 'SEORefresh' 
   | 'BackupTask' 
   | 'AnalyticsCleanup' 
-  | 'DeploymentTask'
   | 'NotificationTask';
 
 export interface TaskItem {

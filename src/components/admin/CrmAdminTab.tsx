@@ -46,8 +46,22 @@ export const CrmAdminTab: React.FC = () => {
             };
           });
 
-          const saved=JSON.parse(localStorage.getItem('irem_crm_overrides')||'{}');
+          const savedRes = await fetch('/api/crm/customers', { cache:'no-store', headers:{ Authorization:`Bearer ${sessionStorage.getItem('ic_admin_session_token') || ''}` } });
+          const savedData = savedRes.ok ? await savedRes.json() : {};
+          const serverSaved = savedData?.customers || {};
+          // Migrate previous browser-only overrides to SQLite once, then remove the cache.
+          let legacySaved:any = {};
+          try { legacySaved = JSON.parse(localStorage.getItem('irem_crm_overrides') || '{}'); } catch {}
+          const saved = { ...legacySaved, ...serverSaved };
           const merged=convertedLeads.map((x:any)=>saved[x.id]?{...x,...saved[x.id],notes:saved[x.id].notes||x.notes,tags:saved[x.id].tags||x.tags}:x);
+          if (savedRes.ok) {
+            for (const customer of Object.values(legacySaved) as CustomerProfile[]) {
+              if (!serverSaved[customer.id]) {
+                await fetch('/api/crm/customers', { method:'PUT', headers:{'Content-Type':'application/json',Authorization:`Bearer ${sessionStorage.getItem('ic_admin_session_token') || ''}`}, body:JSON.stringify({customer}) });
+              }
+            }
+            localStorage.removeItem('irem_crm_overrides');
+          }
           setCustomers(merged);
           if (convertedLeads.length > 0) {
             setSelectedCustomer(convertedLeads[0]);
@@ -71,7 +85,11 @@ export const CrmAdminTab: React.FC = () => {
     return matchesSearch && matchesType;
   });
 
-  const persist=(customer:CustomerProfile)=>{const all=JSON.parse(localStorage.getItem('irem_crm_overrides')||'{}');all[customer.id]=customer;localStorage.setItem('irem_crm_overrides',JSON.stringify(all));};
+  const persist=async (customer:CustomerProfile)=>{
+    const response=await fetch('/api/crm/customers', { method:'PUT', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${sessionStorage.getItem('ic_admin_session_token') || ''}` }, body:JSON.stringify({ customer }) });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok || !data.success) throw new Error(data.error || 'CRM kaydı yerel sunucuya kaydedilemedi.');
+  };
 
   const handleAddNote = () => {
     if (!selectedCustomer || !newNoteText.trim()) return;
@@ -89,7 +107,7 @@ export const CrmAdminTab: React.FC = () => {
 
     setCustomers(prev => prev.map(c => c.id === selectedCustomer.id ? updated : c));
     setSelectedCustomer(updated);
-    persist(updated);
+    void persist(updated).catch((error) => console.error(error));
     setNewNoteText('');
   };
 
@@ -104,7 +122,7 @@ export const CrmAdminTab: React.FC = () => {
 
     setCustomers(prev => prev.map(c => c.id === selectedCustomer.id ? updated : c));
     setSelectedCustomer(updated);
-    persist(updated);
+    void persist(updated).catch((error) => console.error(error));
     setNewTagInput('');
   };
 
@@ -113,7 +131,7 @@ export const CrmAdminTab: React.FC = () => {
     const updated = { ...selectedCustomer, status: newStatus };
     setCustomers(prev => prev.map(c => c.id === selectedCustomer.id ? updated : c));
     setSelectedCustomer(updated);
-    persist(updated);
+    void persist(updated).catch((error) => console.error(error));
   };
 
   return (

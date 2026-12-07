@@ -276,7 +276,7 @@ export const InfrastructureAdminTab: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-extrabold text-sm text-slate-900">Arkaplan Görev Kuyruğu (Task Queue)</h3>
-              <p className="text-xs text-slate-500">GitHub push, önbellek re-index, yedekleme ve resim işleme görevleri sıralı olarak çalıştırılır.</p>
+              <p className="text-xs text-slate-500">Yerel önbellek yeniden indeksleme, sunucu yedekleme ve resim işleme görevleri sıralı olarak çalıştırılır.</p>
             </div>
             <button
               onClick={() => {
@@ -319,7 +319,7 @@ export const InfrastructureAdminTab: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h3 className="font-extrabold text-base text-slate-900">Tek Tık Sistem Tanı & Sağlık Taraması</h3>
-              <p className="text-xs text-slate-500">Kırık URL, eksik SEO, GitHub bağlantısı, AI güven skoru ve güvenlik kontrollerini tarar.</p>
+              <p className="text-xs text-slate-500">Kırık URL, eksik SEO, yerel depolama, AI güven skoru ve güvenlik kontrollerini tarar.</p>
             </div>
 
             <button

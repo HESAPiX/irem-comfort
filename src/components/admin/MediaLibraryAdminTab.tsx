@@ -34,7 +34,7 @@ export const MediaLibraryAdminTab: React.FC = () => {
   const fetchMedia = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/media');
+      const res = await fetch('/api/media', { headers: { Authorization: `Bearer ${sessionStorage.getItem('ic_admin_session_token') || ''}` } });
       const data = await res.json();
       if (data.success) {
         setFolders(data.folders || ['hero', 'products', 'logo', 'gallery', 'videos']);
@@ -81,9 +81,6 @@ export const MediaLibraryAdminTab: React.FC = () => {
     let successCount = 0;
     const total = fileList.length;
 
-    const githubRepo = localStorage.getItem('irem_github_repo') || undefined;
-    const githubToken = localStorage.getItem('irem_github_token') || undefined;
-
     for (let i = 0; i < total; i++) {
       setUploadProgress({ current: i + 1, total });
       const file = fileList[i];
@@ -95,14 +92,11 @@ export const MediaLibraryAdminTab: React.FC = () => {
           try {
             const res = await fetch('/api/media/upload', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionStorage.getItem('ic_admin_session_token') || ''}` },
               body: JSON.stringify({
                 image: base64Str,
                 folder: uploadFolder,
-                filename: file.name,
-                githubRepo,
-                githubToken,
-                triggerDeploy: false
+                filename: file.name
               })
             });
             const data = await res.json();
@@ -112,7 +106,7 @@ export const MediaLibraryAdminTab: React.FC = () => {
             if (data.success) {
               successCount++;
             } else {
-              showToast('error', data.error || 'Görsel GitHub\'a yüklenemedi!');
+              showToast('error', data.error || 'Görsel yerel sunucuya yüklenemedi!');
             }
           } catch (err: any) {
             console.error("Upload error for file:", file.name, err);
@@ -127,7 +121,7 @@ export const MediaLibraryAdminTab: React.FC = () => {
     setUploading(false);
     setUploadProgress(null);
     if (successCount > 0) {
-      showToast('success', `${successCount} / ${total} dosya GitHub deposuna (${uploadFolder}) başarıyla yüklendi ve doğrulandı.`);
+      showToast('success', `${successCount} / ${total} dosya yerel sunucuya (${uploadFolder}) yüklendi.`);
     }
     fetchMedia();
   };
@@ -139,7 +133,7 @@ export const MediaLibraryAdminTab: React.FC = () => {
     try {
       const res = await fetch('/api/fetch-external-image', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionStorage.getItem('ic_admin_session_token') || ''}` },
         body: JSON.stringify({
           url: externalUrlInput.trim(),
           folder: uploadFolder
@@ -166,7 +160,7 @@ export const MediaLibraryAdminTab: React.FC = () => {
     try {
       const res = await fetch('/api/media/delete', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionStorage.getItem('ic_admin_session_token') || ''}` },
         body: JSON.stringify({ path: filePath })
       });
       const data = await res.json();
@@ -188,7 +182,7 @@ export const MediaLibraryAdminTab: React.FC = () => {
     try {
       const res = await fetch('/api/media/rename', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionStorage.getItem('ic_admin_session_token') || ''}` },
         body: JSON.stringify({ oldPath: renameFile.path, newName: newFileNameInput.trim() })
       });
       const data = await res.json();
@@ -211,7 +205,7 @@ export const MediaLibraryAdminTab: React.FC = () => {
     try {
       const res = await fetch('/api/media/folder', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionStorage.getItem('ic_admin_session_token') || ''}` },
         body: JSON.stringify({ folderName: newFolderName.trim() })
       });
       const data = await res.json();
@@ -260,7 +254,7 @@ export const MediaLibraryAdminTab: React.FC = () => {
             <span>Medya & Görsel Kütüphanesi</span>
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            Görseller doğrudan Git deposuna (<code className="text-amber-300 font-mono">public/uploads/</code>) kaydedilir.
+            Görseller doğrudan Ubuntu sunucusunun yerel medya dizinine kaydedilir.
           </p>
         </div>
 
@@ -307,7 +301,7 @@ export const MediaLibraryAdminTab: React.FC = () => {
           <div className="text-amber-400 font-bold mb-2 flex items-center justify-between text-xs tracking-wide">
             <span className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
-              ⬆️ GitHub Yükleme Adımları (Canlı İşlem Logu)
+              ⬆️ Yerel Sunucu Yükleme Adımları (Canlı İşlem Logu)
             </span>
             <button 
               onClick={() => setUploadLogs([])} 
@@ -344,7 +338,7 @@ export const MediaLibraryAdminTab: React.FC = () => {
           </div>
           <div>
             <p className="font-bold text-amber-400 text-xs">🚀 Otomatik İnternet Bağlantısı Dönüştürücü Active</p>
-            <p className="text-[11px] text-slate-400">Yüklediğiniz tüm fotoğraflar otomatik olarak GitHub sunucusunda kalıcı görsele dönüştürülür ve sitenizde kesintisiz yayınlanır.</p>
+            <p className="text-[11px] text-slate-400">Yüklediğiniz fotoğraflar doğrudan Ubuntu sunucusunun yerel medya alanına kaydedilir ve sitenizde buradan sunulur.</p>
           </div>
         </div>
 
@@ -680,9 +674,7 @@ export const MediaLibraryAdminTab: React.FC = () => {
                   </span>
                   <button
                     onClick={() => {
-                      const repo = localStorage.getItem('irem_github_repo') || 'kadirkarga25-rgb/irem-comfort';
-                      const rawUrl = previewFile.path.startsWith('http') ? previewFile.path : `https://raw.githubusercontent.com/${repo}/main/public${previewFile.path}`;
-                      copyToClipboard(rawUrl);
+                      copyToClipboard(new URL(previewFile.path, window.location.origin).toString());
                     }}
                     className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-sans font-bold rounded-lg text-[11px] flex items-center gap-1 cursor-pointer transition shadow-xs"
                   >
@@ -690,7 +682,7 @@ export const MediaLibraryAdminTab: React.FC = () => {
                   </button>
                 </div>
                 <div className="bg-slate-900 p-2 rounded-lg text-[11px] text-emerald-400 break-all select-all border border-slate-800">
-                  {previewFile.path.startsWith('http') ? previewFile.path : `https://raw.githubusercontent.com/${localStorage.getItem('irem_github_repo') || 'kadirkarga25-rgb/irem-comfort'}/main/public${previewFile.path}`}
+                  {new URL(previewFile.path, window.location.origin).toString()}
                 </div>
               </div>
 

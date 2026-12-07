@@ -118,8 +118,6 @@ export interface SystemConfig {
   isDeploying: boolean;
   lastDeployedAt: string | null;
   deployingMessage: string;
-  githubRepo: string;
-  githubBranch: string;
   stage1Text?: string;
   stage2Text?: string;
 

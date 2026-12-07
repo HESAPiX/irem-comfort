@@ -1,7 +1,7 @@
 /**
  * IC CMS PRO - Volume 3: Enterprise Admin Dashboard
  * Complete control center displaying real-time metrics, system health,
- * GitHub/Vercel status, visitor count, AI stats, deployment history, and recent activity.
+ * Local server status, visitor count, AI stats, and recent activity.
  */
 
 import React, { useState, useEffect } from 'react';
@@ -16,7 +16,7 @@ import { adminSettingsService } from '../../services/adminSettings';
 import { conversationLogger } from '../../services/ai/conversationLogger';
 
 export const DashboardOverviewAdminTab: React.FC = () => {
-  const { systemConfig, updateSystemConfig, triggerDeploy, images, collectionItems } = useAppImages();
+  const { images, collectionItems } = useAppImages();
   const settings = adminSettingsService.getSettings();
   const crmRecord = crmService.getActiveRecord();
 
@@ -26,6 +26,7 @@ export const DashboardOverviewAdminTab: React.FC = () => {
 
   // Load real metrics from system
   useEffect(() => {
+    void conversationLogger.hydrateFromServer();
     const fetchRealMetrics = async () => {
       // Get real conversation sessions
       const sessions = conversationLogger.getAllSessions();
@@ -73,20 +74,11 @@ export const DashboardOverviewAdminTab: React.FC = () => {
           </div>
           <h2 className="text-xl font-extrabold tracking-tight">İrem Comfort Enterprise Kontrol Paneli</h2>
           <p className="text-xs text-slate-300 font-medium max-w-xl">
-            Tüm içerik, görsel kütüphanesi, yapay zeka parametreleri, canlı müşteri sohbetleri ve deployment hatları tek noktadan yönetilmektedir.
+            Tüm içerik, görseller, kataloglar ve müşteri işlemleri kendi Ubuntu sunucumuzda yönetilir.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            onClick={() => triggerDeploy('Dashboard Manuel Tetikleme')}
-            disabled={systemConfig.isDeploying}
-            className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs rounded-xl flex items-center gap-2 shadow-lg transition-all cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw className={`w-4 h-4 ${systemConfig.isDeploying ? 'animate-spin' : ''}`} />
-            <span>{systemConfig.isDeploying ? 'Yayınlanıyor...' : 'Yeni Sürüm Yayınla'}</span>
-          </button>
-        </div>
+
       </div>
 
       {/* Live Site Content Snapshot */}
@@ -186,7 +178,7 @@ export const DashboardOverviewAdminTab: React.FC = () => {
         </div>
       </div>
 
-      {/* Deployment, GitHub & System Health Center */}
+      {/* Local Server & System Health Center */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* System & API Health Checklist */}
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
@@ -206,7 +198,7 @@ export const DashboardOverviewAdminTab: React.FC = () => {
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 <span className="font-bold text-slate-800">Veritabanı & CRM Depolama</span>
               </div>
-              <span className="text-[10px] text-slate-500 font-mono">Yerel / Offline Senkron</span>
+              <span className="text-[10px] text-slate-500 font-mono">Yerel SQLite</span>
             </div>
 
             <div className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl">
@@ -230,44 +222,24 @@ export const DashboardOverviewAdminTab: React.FC = () => {
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 <span className="font-bold text-slate-800">API Endpoint Sunucusu</span>
               </div>
-              <span className="text-[10px] text-slate-500 font-mono">Node.js Express / 3000</span>
+              <span className="text-[10px] text-slate-500 font-mono">Node.js Express / 3101</span>
             </div>
           </div>
         </div>
 
-        {/* GitHub & Deployment Pipeline Status */}
-        <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <div className="flex items-center gap-2">
-              <GitBranch className="w-4 h-4 text-purple-600" />
-              <h3 className="font-bold text-sm text-slate-900">GitHub & Deployment Pipelineler</h3>
-            </div>
-            <span className="text-xs font-mono font-bold text-slate-600">
-              {systemConfig.githubRepo || 'kadirkarga25-rgb/irem-comfort'} ({systemConfig.githubBranch || 'main'})
-            </span>
+        {/* Yerel veri merkezi */}
+        <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-emerald-200 shadow-sm space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
+            <Database className="w-4 h-4 text-emerald-700" />
+            <h3 className="font-bold text-sm text-slate-900">İrem Comfort Yerel Veri Merkezi</h3>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-4 bg-purple-50/50 rounded-xl border border-purple-100 space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold text-purple-900">
-                <span>Son Deployment Logu</span>
-                <span>{new Date(systemConfig.lastDeployTime).toLocaleTimeString('tr-TR')}</span>
-              </div>
-              <p className="text-xs text-slate-700 font-medium leading-relaxed">
-                {systemConfig.lastDeployLog || 'Görseller, SEO ayarları ve yeni koleksiyon güncellemeleri başarıyla yayınlandı.'}
-              </p>
-            </div>
-
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-              <span className="text-xs font-bold text-slate-800 block">Vercel & Cloud Run Entegrasyonu</span>
-              <p className="text-[11px] text-slate-600 leading-relaxed">
-                Her yeni commit sonrası otomatik Cloud Run container imajı derlenir ve port 3000 üzerinden yayınlanır.
-              </p>
-              <div className="flex items-center gap-2 pt-1 text-[10px] text-emerald-700 font-bold">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Auto-Deploy Hazır
-              </div>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="rounded-xl bg-emerald-50 p-3"><strong className="block text-emerald-900">SQLite veritabanı</strong><span className="text-emerald-800">Ayarlar, CRM, randevular ve aboneler</span></div>
+            <div className="rounded-xl bg-emerald-50 p-3"><strong className="block text-emerald-900">Yerel dosya sistemi</strong><span className="text-emerald-800">Görseller, PDF'ler ve kataloglar</span></div>
+            <div className="rounded-xl bg-emerald-50 p-3"><strong className="block text-emerald-900">Şifreli özel kataloglar</strong><span className="text-emerald-800">Sunucu diskinde korunur</span></div>
+            <div className="rounded-xl bg-emerald-50 p-3"><strong className="block text-emerald-900">Yerel yedekler</strong><span className="text-emerald-800">Sunucu diskinde tutulur; GitHub'a gönderilmez</span></div>
           </div>
+          <p className="text-[11px] text-slate-500">GitHub ve Vercel çalışma zamanı bağımlılığı yoktur. Otomatik veri senkronizasyonu veya harici yedekleme yapılmaz.</p>
         </div>
       </div>
     </div>

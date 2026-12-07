@@ -1,0 +1,16 @@
+[Unit]
+Description=Back up İrem Comfort local application data
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=kadir
+Group=kadir
+WorkingDirectory=/opt/irem-comfort
+EnvironmentFile=/opt/irem-comfort/.env
+ExecStart=/usr/bin/node /opt/irem-comfort/scripts/backup.mjs
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/irem-comfort/backups /var/lib/irem-comfort/db /var/lib/irem-comfort/uploads /var/lib/irem-comfort/katalog-assets /var/lib/irem-comfort/pdf-library /var/lib/irem-comfort/private-catalogs

@@ -1,430 +1,45 @@
-# İrem Comfort — Yönetim Paneli & Akıllı Yayın Sistemi
+# İrem Comfort — Yerel Ubuntu Sunucusu
 
-İrem Comfort web sitesi için React/Vite tabanlı yönetim paneli, içerik yönetimi ve kalıcı yayın altyapısı.
+## Tek veri merkezi
 
-Bu sürümde amaç; siteyi mümkün olduğunca **Admin Paneli üzerinden yönetmek**, değişiklikleri **GitHub App ile güvenli şekilde GitHub'a kaydetmek** ve **Vercel Production yayınını Deploy Hook ile doğrudan tetiklemek**tir.
+İrem Comfort'un çalışma zamanı ve bütün kalıcı işletme verileri kendi Ubuntu sunucusunda tutulur. Üretim veri kökü:
 
-## Yayın Akışı
+`/var/lib/irem-comfort`
 
-```text
-Admin Paneli
-    ↓
-GitHub App
-    ↓
-GitHub main
-    ↓
-Vercel Deploy Hook
-    ↓
-Vercel Build
-    ↓
-Production
-    ↓
-www.iremcomfort.com
-```
+- `db/`: SQLite veritabanı (site ayarları, CRM, sohbet geçmişi, AI öğrenme kayıtları, randevular ve aboneler)
+- `uploads/`: yüklenen görseller ve medya
+- `katalog-assets/`: genel katalog dosyaları
+- `pdf-library/`: PDF kütüphanesi
+- `private-catalogs/`: AES-256-GCM ile şifrelenmiş özel kataloglar
+- `backups/`: yalnızca sunucuda tutulan yedek arşivleri
 
-Bu yapı, GitHub'a commit gönderildikten sonra Vercel webhook'unun gecikmesine veya kaçırmasına bağımlılığı azaltır.
+## GitHub'ın sınırı
 
----
+GitHub yalnızca kaynak kodunun sürüm kontrolü içindir. İlk kaynak-kod-only commit öncesi, yerel veri geçişi doğrulandıktan sonra `scripts/prepare-source-only-git.sh` çalıştırılarak daha önce izlenen operasyonel dosyalar Git indeksinden çıkarılır; çalışma kopyasındaki yerel dosyalar korunur. Uygulama çalışma zamanında GitHub API'sine bağlanmaz. İçerik, ayar, müşteri, randevu, görsel, PDF, katalog, özel katalog veya yedek GitHub'a gönderilmez. Otomatik senkronizasyon, arka plan yenilemesi, GitHub yedeklemesi ve Vercel dağıtımı yoktur. Kod güncellemesi ayrı ve yönetici kontrollü bir bakım işlemidir.
 
-## Temel Özellikler
-
-- Ürün ekleme, düzenleme ve silme
-- Ürün görselleri ve renk varyantları yönetimi
-- Medya kütüphanesi
-- Hero ve site görselleri yönetimi
-- Hakkımızda, SSS ve müşteri yorumları yönetimi
-- SEO ayarları
-- Tema ve görünüm ayarları
-- JSON tam yedek alma
-- JSON yedekten geri yükleme
-- GitHub App ile kalıcı kayıt
-- GitHub commit doğrulaması
-- Vercel Production Deploy Hook ile yayın tetikleme
-- Persistence Diagnostics ile kaynak/commit kontrolü
-
----
-
-# GitHub App
-
-Tarayıcı içinde Personal Access Token (PAT) kullanılması yerine GitHub App kullanılır.
-
-Vercel Production Environment Variables:
-
-```env
-GITHUB_APP_ID=
-GITHUB_APP_INSTALLATION_ID=
-GITHUB_APP_PRIVATE_KEY=
-```
-
-GitHub App'in ilgili repository üzerinde en azından gerekli Contents yazma yetkisine sahip olması gerekir.
-
-### Güvenlik
-
-Private key ve diğer gizli değerler:
-
-- GitHub repository'sine commit edilmemelidir.
-- Frontend koduna yazılmamalıdır.
-- `localStorage` içine konulmamalıdır.
-- Yalnızca güvenli sunucu ortamında tutulmalıdır.
-
----
-
-# Vercel Deploy Hook
-
-Admin yayın sisteminin Vercel'i doğrudan tetiklemesi için Vercel'de bir Deploy Hook oluşturulur.
-
-Önerilen:
-
-```text
-Name: admin-publish
-Branch: main
-```
-
-Vercel'de oluşturulan hook URL'si **gizli tutulmalıdır**.
-
-Vercel Production Environment Variables içine:
-
-```env
-VERCEL_DEPLOY_HOOK_URL=
-```
-
-olarak eklenir.
-
-### Yayın sırasında
-
-1. Admin güncel site verisini hazırlar.
-2. GitHub App ile GitHub'a commit gönderilir.
-3. Commit GitHub'dan doğrulanır.
-4. `VERCEL_DEPLOY_HOOK_URL` üzerinden Vercel Production deploy tetiklenir.
-5. Vercel build işlemini gerçekleştirir.
-6. Production deployment oluşur.
-
----
-
-# Site Ayarlarının Kalıcı Kaydı
-
-Ana kalıcı kaynak GitHub'daki:
-
-```text
-public/site_settings.json
-```
-
-dosyasıdır.
-
-Genel akış:
-
-```text
-Admin State
-    ↓
-/api/settings veya /api/publish-settings
-    ↓
-sanitize + doğrulama
-    ↓
-GitHub App
-    ↓
-public/site_settings.json
-```
-
-SEO için oluşturulan dosyalar da yayın sırasında güncellenebilir:
-
-```text
-public/robots.txt
-public/sitemap.xml
-```
-
----
-
-# JSON Yedekleme ve Geri Yükleme
-
-Admin panelindeki yedekleme sistemi site verilerini JSON formatında dışarı aktarır.
-
-Yedekte bulunabilen veriler:
-
-- Ürünler
-- Ürün açıklamaları
-- Görsel yolları
-- Renkler
-- Malzemeler
-- Ürün özellikleri
-- Hero bilgileri
-- Site içerikleri
-- Bölüm sıralaması
-- Müşteri yorumları
-- SEO ayarları
-- Tema ayarları
-- İletişim ve sistem ayarları
-
-Örnek:
-
-```text
-irem-comfort-tam-yedek-12-urun-2026-09-09.json
-```
-
-## Geri Yükleme
-
-Admin Paneli → Yedekleme → **Yedek JSON Dosyası Seç**
-
-işlemiyle yedek seçilir.
-
-Sistem JSON'u doğrular ve site verilerini geri yükler.
-
-> JSON dosyası görsellerin kendisini taşımaz. Görsellerin site üzerindeki yollarını taşır. İlgili görseller repository içindeki `public/uploads` yapısında mevcutsa ürünler bu yolları kullanır.
-
----
-
-# Persistence Diagnostics
-
-Admin panelindeki **Site Ayarları Kalıcılık Teşhisi** bölümü, verinin gerçekten nereden geldiğini kontrol etmek için kullanılır.
-
-Kontrol edilen bilgiler:
-
-```text
-Veri Kaynağı
-Son Commit SHA
-Son Yayınlanma Zamanı
-Repository
-Branch
-Hero görseli doğrulaması
-Taslak değişiklik durumu
-```
-
-Örnek:
-
-```text
-VERİ KAYNAĞI
-GitHub
-
-DEPO
-kadirkarga25-rgb/irem-comfort
-
-BRANCH
-main
-```
-
-Bu bölüm özellikle farklı cihazlarda eski ve yeni verilerin karışması durumunda teşhis için kullanılmalıdır.
-
----
-
-# Admin Yayın Sistemi
-
-Ana yayın endpoint'i:
-
-```text
-POST /api/publish-settings
-```
-
-Uyumluluk amacıyla:
-
-```text
-POST /api/sync-github
-```
-
-endpoint'i de kullanılabilir.
-
-Yeni yayın akışında medya klasörünün tamamı her kaydetme işleminde yeniden taranmaz.
-
-Bu önemlidir çünkü `public/uploads` içindeki yüzlerce dosyanın her yayın işleminde tekrar işlenmesi:
-
-- Gereksiz GitHub API çağrılarına
-- Uzun bekleme sürelerine
-- Admin panelinin takılı kalmasına
-- Gereksiz medya commitlerine
-
-neden olabilir.
-
-Medya dosyaları yüklendikleri aşamada GitHub'a gönderilir; site ayarları yayınında ise ayar ve SEO dosyaları atomik olarak commit edilir.
-
----
-
-# Yayın Durumu
-
-Başarılı bir Admin yayınının mantıksal akışı:
-
-```text
-✓ Admin verisi hazırlandı
-✓ GitHub App doğrulandı
-✓ GitHub commit oluşturuldu
-✓ GitHub read-back doğrulandı
-✓ Vercel Deploy Hook tetiklendi
-⏳ Vercel build
-✓ Production
-```
-
-Vercel build sonucu Vercel panelinden kontrol edilebilir.
-
----
-
-# Önemli Dosyalar
-
-```text
-api/
-└── index.ts
-    GitHub App authentication
-    GitHub kalıcı kayıt
-    Deploy Hook
-    API endpointleri
-
-src/
-├── context/
-│   └── ImageContext.tsx
-│       Merkezi site state'i
-│       kayıt
-│       yedek geri yükleme
-│
-└── components/
-    └── admin/
-        ├── AdminPage.tsx
-        ├── BackupAdminTab.tsx
-        └── ...
-```
-
----
-
-# Ortam Değişkenleri
-
-Örnek Production değişkenleri:
-
-```env
-GITHUB_APP_ID=
-GITHUB_APP_INSTALLATION_ID=
-GITHUB_APP_PRIVATE_KEY=
-
-VERCEL_DEPLOY_HOOK_URL=
-
-GITHUB_REPO=kadirkarga25-rgb/irem-comfort
-GITHUB_BRANCH=main
-
-GEMINI_API_KEY=
-
-SMTP_HOST=
-SMTP_PORT=
-SMTP_USER=
-SMTP_PASS=
-SMTP_SECURE=true
-```
-
-Gerçek değerler bu README'ye yazılmamalıdır.
-
----
-
-# Yerel Çalıştırma
-
-Gereksinimler:
-
-- Node.js
-- npm
-
-Kurulum:
+## Çalıştırma
 
 ```bash
-npm install
-```
-
-Geliştirme:
-
-```bash
-npm run dev
-```
-
-Production build:
-
-```bash
+npm ci
+npm run lint
 npm run build
+npm start
 ```
 
----
+Üretim servisi `irem-comfort.service` üzerinden 3101 portunda çalışır. Ortam değişkenleri `/opt/irem-comfort/.env` içinde tutulur; dosya Git'e eklenmez.
 
-# Güvenli Çalışma Sırası
+Gerekli değişkenler:
 
-Büyük değişikliklerden önce:
+- `NODE_ENV=production`
+- `PORT=3101`
+- `IREM_DATA_DIR=/var/lib/irem-comfort`
+- `ADMIN_SESSION_SECRET` (en az 32 bayt)
+- `ADMIN_PASSWORD` (ilk kurulumda en az 12 karakter)
+- `PRIVATE_CATALOG_ENCRYPTION_KEY` (Base64 kodlu 32 bayt)
+- SMTP için isteğe bağlı `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE`
 
-```text
-1. JSON yedeği al
-2. Değişiklikleri yap
-3. Admin'den kaydet/yayınla
-4. GitHub commitini kontrol et
-5. Vercel deploymentını kontrol et
-6. Canlı siteyi kontrol et
-7. Gerekirse yeni yedek al
-```
+## Yerel yedek
 
-GitHub'daki commit başarılı olsa bile Vercel deploymentının `Ready` olduğunu kontrol etmek iyi bir uygulamadır.
+`npm run setup-local-secrets` ilk kurulumda eksik yerel şifreleme anahtarını üretir ve varsa korunmuş sunucu ayarlarından SMTP bilgilerini `.env` içine gizli değerleri göstermeden aktarır. `npm run backup` yedeği yalnızca `/var/lib/irem-comfort/backups` altına yazar. Günlük systemd timer da yalnızca aynı sunucu diskine yedek alır. Hiçbir yedek GitHub'a veya harici bulut depoya gönderilmez.
 
----
-
-# Sorun Giderme
-
-## GitHub'a kaydoluyor ama Vercel yayınlamıyorsa
-
-Kontrol edin:
-
-```text
-VERCEL_DEPLOY_HOOK_URL
-```
-
-Production Environment Variables içinde mevcut mu?
-
-Ardından Deploy Hook'un:
-
-```text
-Branch = main
-```
-
-olduğunu kontrol edin.
-
----
-
-## "H is not a function"
-
-Bu hata, geri yükleme sırasında çağrılan fonksiyonun React Context tarafından sağlanmaması durumunda oluşur.
-
-Yedek geri yükleme sistemi `restoreFullBackup` fonksiyonunu merkezi Context üzerinden kullanır.
-
----
-
-## Veriler başka cihazda görünmüyorsa
-
-Admin panelindeki Persistence Diagnostics bölümünü kontrol edin.
-
-Özellikle:
-
-```text
-Veri Kaynağı = GitHub
-```
-
-olmalı ve son commit SHA GitHub'daki son ilgili commit ile uyumlu olmalıdır.
-
----
-
-# Teknoloji
-
-- React
-- TypeScript
-- Vite
-- Express
-- Vercel
-- GitHub API
-- GitHub App
-- GitHub Contents / Git Data API
-- Tailwind CSS
-- Lucide React
-- Motion
-- GSAP
-- Nodemailer
-
----
-
-# Projenin Ana Prensibi
-
-Bu projenin temel amacı:
-
-> **İrem Comfort web sitesini mümkün olduğunca Admin Paneli üzerinden yönetmek; değişiklikleri güvenli şekilde GitHub'a kaydetmek ve Vercel Production'a doğrudan yayınlatmak.**
-
-Böylece günlük site yönetimi için manuel GitHub düzenlemesi veya harici bir yapay zekâ geliştirme ortamına bağımlılık azaltılır.
-
-**İrem Comfort — Yönetim Paneli & Akıllı Yayın Sistemi**
-
-
-## Katalog Arşivi Entegrasyonu
-
-Katalog arşivi `/katalog` altında çalışır. Katalog yönetimi ana Admin panelindeki **Katalog Arşivi** sekmesine bağlanmıştır. Katalog kayıtları ve dosyaları ana GitHub App/Vercel persistence altyapısı üzerinden saklanır. Katalog frontend uygulaması ana React/Vite uygulamasının içinde çalışır; `/katalog` ayrı Vercel projesi veya `catalog.iremcomfort.com` kullanmaz.
+Ayrıntılar: `LOCAL-MIGRATION.md` ve `DEPLOY-HAZIR-V14.md`.

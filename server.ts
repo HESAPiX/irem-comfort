@@ -1,10 +1,13 @@
+import "dotenv/config";
 import express from "express";
 import path from "path";
 import { app } from "./api/index";
+import { validateRuntimeConfig } from "./api/local-auth";
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT || 3101);
 
 async function startServer() {
+  validateRuntimeConfig();
   if (process.env.NODE_ENV !== "production") {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
@@ -25,8 +28,6 @@ async function startServer() {
   });
 }
 
-if (!process.env.VERCEL && !process.env.VERCEL_ENV) {
-  startServer();
-}
+startServer();
 
 export default app;

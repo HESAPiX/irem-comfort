@@ -83,11 +83,11 @@ export const SecurityAdminTab: React.FC = () => {
 
         <div className="bg-white rounded-2xl p-5 border border-blue-200 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-blue-700">
-            <span className="text-xs font-bold uppercase">GitHub API Yetkisi</span>
+            <span className="text-xs font-bold uppercase">Yerel Veri Güvenliği</span>
             <Server className="w-5 h-5 text-[#082C6C]" />
           </div>
-          <p className="text-xl font-bold text-slate-900">Güvenli Senkronizasyon</p>
-          <p className="text-[11px] text-slate-500">Doğrudan GitHub Content API korumalı.</p>
+          <p className="text-xl font-bold text-slate-900">Şifreli Yerel Depolama</p>
+          <p className="text-[11px] text-slate-500">Özel kataloglar sunucuda AES-256-GCM ile şifrelenir.</p>
         </div>
       </div>
 

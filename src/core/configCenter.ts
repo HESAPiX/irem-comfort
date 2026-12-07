@@ -34,8 +34,6 @@ export interface SystemCoreConfig {
     forceHttps: boolean;
   };
   deployment: {
-    githubRepo: string;
-    githubBranch: string;
     autoDeployOnUpdate: boolean;
   };
 }
@@ -71,11 +69,7 @@ export class ConfigCenter {
         maxRequestsPerMin: 120,
         forceHttps: true
       },
-      deployment: {
-        githubRepo: 'kadirkarga25-rgb/irem-comfort',
-        githubBranch: 'main',
-        autoDeployOnUpdate: false
-      }
+      deployment: { autoDeployOnUpdate: false }
     };
   }
 

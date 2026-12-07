@@ -15,7 +15,7 @@ export const DeployingView: React.FC<Props> = ({ onComplete }) => {
   const { systemConfig, updateSystemConfig } = useAppImages();
 
   // Sequence Steps: 
-  // 'building' -> Real-time Vercel & GitHub Build Polling
+  // Local presentation; application data remains on this server
   // 'video_presentation' -> Auto playing selected deployment video or welcome presentation
   const [sequenceStep, setSequenceStep] = useState<'building' | 'video_presentation'>('building');
   const [deployProgress, setDeployProgress] = useState<DeploymentProgress | null>(null);
@@ -30,35 +30,10 @@ export const DeployingView: React.FC<Props> = ({ onComplete }) => {
   const videoUrl = systemConfig.deploymentVideo || '';
   const fadeMs = systemConfig.fadeDuration ?? 800;
 
-  // Poll real deployment status from backend
+  // This is a local welcome/maintenance presentation only; no GitHub/Vercel deployment is polled.
   useEffect(() => {
-    let timer: any;
-    const checkStatus = async () => {
-      try {
-        const res = await fetch('/api/deploy-status');
-        const data = await res.json();
-        if (data.deployment) {
-          const dep = data.deployment as DeploymentProgress;
-          setDeployProgress(dep);
-
-          if (dep.status === 'READY') {
-            setSequenceStep('video_presentation');
-          } else if (dep.status === 'ERROR') {
-            setDeployError(dep.error || 'Deployment failed');
-          }
-        } else if (!systemConfig.isDeploying) {
-          setSequenceStep('video_presentation');
-        }
-      } catch (e) {
-        console.warn('Status poll error:', e);
-      }
-    };
-
-    checkStatus();
-    timer = setInterval(checkStatus, 2000);
-
-    return () => clearInterval(timer);
-  }, [systemConfig.isDeploying]);
+    setSequenceStep('video_presentation');
+  }, []);
 
   // Handle video element setup once video presentation is mounted
   useEffect(() => {
@@ -89,7 +64,6 @@ export const DeployingView: React.FC<Props> = ({ onComplete }) => {
       localStorage.setItem('last_watched_deployment_revision', `rev_${Date.now()}`);
     }
 
-    fetch('/api/deploy-reset', { method: 'POST' }).catch(() => {});
 
     setTimeout(() => {
       updateSystemConfig({ isDeploying: false });
@@ -258,7 +232,7 @@ export const DeployingView: React.FC<Props> = ({ onComplete }) => {
                     <div className="text-slate-500 text-center py-2 italic text-[11px]">
                       ✓ İçerik doğrulaması tamamlandı<br />
                       ✓ Görseller hazırlandı<br />
-                      ⏳ GitHub & Vercel senkronizasyonu...
+                      Yerel sunucu işlemi tamamlandı.
                     </div>
                   )}
                 </div>

@@ -13,7 +13,6 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
-  Github,
   X
 } from 'lucide-react';
 import { useAppImages } from '../../context/ImageContext';
@@ -132,7 +131,7 @@ export const FirstTimeSetupModal: React.FC<FirstTimeSetupModalProps> = ({ sessio
     reader.readAsDataURL(file);
   };
 
-  // Finish Setup & Commit to GitHub
+  // Finish setup and save to the local server
   const handleCompleteSetupAndPublish = async () => {
     setIsFinishing(true);
     setFinishError(null);
@@ -144,13 +143,13 @@ export const FirstTimeSetupModal: React.FC<FirstTimeSetupModalProps> = ({ sessio
       } catch (e) {}
       updateSystemConfig({ isOnboardingCompleted: true });
 
-      // 2. Trigger automatic GitHub publication of all uploaded photos and settings
+      // 2. Save all setup settings to the local Ubuntu server
       const publishRes = await publishSettings();
 
       if (publishRes && publishRes.success) {
         onCompleted();
       } else {
-        setFinishError(publishRes?.error || 'GitHub kayıt işlemi tamamlanamadı. Lütfen tekrar deneyin.');
+        setFinishError(publishRes?.error || 'Yerel sunucu kaydı tamamlanamadı. Lütfen tekrar deneyin.');
       }
     } catch (err: any) {
       setFinishError(err?.message || 'Bir hata oluştu.');
@@ -203,8 +202,8 @@ export const FirstTimeSetupModal: React.FC<FirstTimeSetupModalProps> = ({ sessio
               <div className={`px-3 py-1 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all ${
                 activeStep === 3 ? 'bg-[#D4AF37] text-[#062050]' : 'text-slate-400'
               }`}>
-                <Github className="w-3.5 h-3.5" />
-                <span>3. GitHub Kayıt</span>
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>3. Yerel Sunucu Kaydı</span>
               </div>
             </div>
 
@@ -491,19 +490,19 @@ export const FirstTimeSetupModal: React.FC<FirstTimeSetupModalProps> = ({ sessio
             </div>
           )}
 
-          {/* STEP 3: FINISH & COMMIT TO GITHUB */}
+          {/* STEP 3: FINISH & SAVE LOCALLY */}
           {activeStep === 3 && (
             <div className="space-y-6 animate-fade-in text-center max-w-xl mx-auto py-2">
               <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-[#D4AF37] to-amber-200 p-1 shadow-2xl flex items-center justify-center mx-auto">
                 <div className="w-full h-full bg-[#062050] rounded-full flex items-center justify-center text-[#D4AF37]">
-                  <Github className="w-8 h-8 animate-bounce" />
+                  <ShieldCheck className="w-8 h-8 animate-bounce" />
                 </div>
               </div>
 
               <div>
-                <h3 className="text-xl font-serif font-bold text-white">Kurulumu Tamamlayın & GitHub'a Gönderin</h3>
+                <h3 className="text-xl font-serif font-bold text-white">Kurulumu Tamamlayın & Sunucuya Kaydedin</h3>
                 <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                  Girdiğiniz yeni şifreniz ve yüklediğiniz fotoğraflar otomatik olarak site dosyalarına güncellenip GitHub deponuza kalıcı olarak kaydedilecektir. Bundan sonra site her açıldığında doğrudan sizin yüklediğiniz fotoğraflar yer alacaktır.
+                  Yeni şifreniz, site ayarlarınız ve yüklediğiniz fotoğraflar doğrudan İrem Comfort Ubuntu sunucusuna kaydedilir. GitHub veya harici bir veri deposuna gönderilmez.
                 </p>
               </div>
 
@@ -553,12 +552,12 @@ export const FirstTimeSetupModal: React.FC<FirstTimeSetupModalProps> = ({ sessio
                   {isFinishing || isDeploying ? (
                     <>
                       <Loader2 className="w-5 h-5 animate-spin" />
-                      <span>GitHub'a Güncelleniyor & Kaydediliyor...</span>
+                      <span>Yerel Sunucuya Kaydediliyor...</span>
                     </>
                   ) : (
                     <>
                       <CheckCircle2 className="w-5 h-5 text-[#062050]" />
-                      <span>Kurulumu Tamamla & GitHub'a Gönder</span>
+                      <span>Kurulumu Tamamla & Sunucuya Kaydet</span>
                     </>
                   )}
                 </button>

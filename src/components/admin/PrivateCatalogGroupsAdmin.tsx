@@ -43,12 +43,12 @@ export function PrivateCatalogGroupsAdmin({ sessionToken }: { sessionToken: stri
       }
       await call({action:'upload-finish',groupId:group.id,fileId:meta.fileId,chunks:total,size:file.size,filename:meta.filename});
       await load();
-    } catch(e:any) { setError(e?.message || 'PDF yüklenemedi. GitHub erişim ayarlarını kontrol et.'); }
+    } catch(e:any) { setError(e?.message || 'PDF yerel sunucuya yüklenemedi. Sunucu bağlantısını kontrol et.'); }
     finally {setBusy(false);}
   };
   return <section style={{marginTop:24,padding:20,border:'1px solid #e7dfd5',borderRadius:16,background:'#fff'}}>
     <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:8}}><div style={{width:42,height:42,display:'grid',placeItems:'center',borderRadius:12,background:'#f3e8d0',color:'#7c5a22'}}><LockKeyhole size={21}/></div><div><div className="eyebrow">ÖZEL PAYLAŞIM</div><h3 style={{fontSize:21,fontWeight:650}}>Gizli Katalog Grupları</h3></div></div>
-    <p style={{color:'#64748b',fontSize:13,marginBottom:18}}>Bu gruplar genel katalog arşivinde görünmez. PDF'ler şifrelenerek mevcut GitHub deposunda ayrı bir veri dalında saklanır.</p>
+    <p style={{color:'#64748b',fontSize:13,marginBottom:18}}>Bu gruplar genel katalog arşivinde görünmez. PDF'ler AES-256-GCM ile şifrelenerek yalnızca Ubuntu sunucusunun yerel diskinde saklanır.</p>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:10,marginBottom:18}}><input value={name} onChange={e=>setName(e.target.value)} placeholder="Grup adı (örn. Yeni Modeller)"/><input value={description} onChange={e=>setDescription(e.target.value)} placeholder="Kısa açıklama (isteğe bağlı)"/><button className="btn btn-primary" onClick={create} disabled={busy}><Plus size={16}/> Grup oluştur</button></div>
     {error && <div role="alert" style={{padding:12,borderRadius:8,background:'#fff1f2',color:'#be123c',marginBottom:14}}>{error}</div>}
     {loading ? <p>Gruplar yükleniyor…</p> : !groups.length ? <p style={{color:'#64748b'}}>Henüz gizli grup yok.</p> : <div style={{display:'grid',gap:14}}>{groups.map(g=><article key={g.id} style={{border:'1px solid #e2e8f0',borderRadius:14,padding:16}}>

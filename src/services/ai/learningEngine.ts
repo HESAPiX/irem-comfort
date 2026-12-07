@@ -233,6 +233,7 @@ export class LearningEngine {
   private saveCandidates() {
     try {
       localStorage.setItem(LEARNING_STORAGE_KEY, JSON.stringify(this.candidates));
+      void this.persistServerState('learning-candidates', this.candidates);
     } catch {
       // Memory fallback
     }
@@ -241,6 +242,7 @@ export class LearningEngine {
   private saveConfig() {
     try {
       localStorage.setItem(LEARNING_CONFIG_KEY, JSON.stringify(this.config));
+      void this.persistServerState('learning-config', this.config);
     } catch {
       // Memory fallback
     }
@@ -249,8 +251,46 @@ export class LearningEngine {
   private saveFailedLogs() {
     try {
       localStorage.setItem(FAILED_LOGS_KEY, JSON.stringify(this.failedLogs.slice(-50)));
+      void this.persistServerState('failed-ai-logs', this.failedLogs.slice(-50));
     } catch {
       // Memory fallback
+    }
+  }
+
+  private async persistServerState(key: string, value: unknown): Promise<void> {
+    if (typeof window === 'undefined') return;
+    const token = sessionStorage.getItem('ic_admin_session_token') || '';
+    if (!token) return;
+    try {
+      const response = await fetch(`/api/app-state/${key}`, {method:'PUT',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({value})});
+      if (response.ok) {
+        if (key === 'learning-candidates') localStorage.removeItem(LEARNING_STORAGE_KEY);
+        if (key === 'learning-config') localStorage.removeItem(LEARNING_CONFIG_KEY);
+        if (key === 'failed-ai-logs') localStorage.removeItem(FAILED_LOGS_KEY);
+      }
+    } catch (error) { console.warn('AI learning state local-server save failed:', error); }
+  }
+
+  public async hydrateFromServer(): Promise<void> {
+    if (typeof window === 'undefined') return;
+    const token = sessionStorage.getItem('ic_admin_session_token') || '';
+    if (!token) return;
+    for (const [key, apply] of [
+      ['learning-config',(value:any)=>{if(value)this.config=value;}],
+      ['learning-candidates',(value:any)=>{if(Array.isArray(value))this.candidates=value;}],
+      ['failed-ai-logs',(value:any)=>{if(Array.isArray(value))this.failedLogs=value;}]
+    ] as Array<[string,(value:any)=>void]>) {
+      try {
+        const response = await fetch(`/api/app-state/${key}`,{cache:'no-store',headers:{Authorization:`Bearer ${token}`}});
+        if (response.ok) {
+          const data=await response.json();
+          if(data.value!==null) apply(data.value);
+          else {
+            const current = key === 'learning-config' ? this.config : key === 'learning-candidates' ? this.candidates : this.failedLogs;
+            await this.persistServerState(key,current);
+          }
+        }
+      } catch (error) { console.warn('AI learning state server hydration failed:', error); }
     }
   }
 

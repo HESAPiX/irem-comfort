@@ -52,6 +52,10 @@ export const AiTrainingAdminTab: React.FC = () => {
   };
 
   useEffect(() => {
+    void learningEngine.hydrateFromServer().then(refreshData);
+  }, []);
+
+  useEffect(() => {
     refreshData();
   }, [activeSubTab]);
 

@@ -38,7 +38,7 @@ export const ImageSelectModal: React.FC<ImageSelectModalProps> = ({
   const fetchSystemMedia = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/media');
+      const res = await fetch('/api/media', { headers: { Authorization: `Bearer ${sessionStorage.getItem('ic_admin_session_token') || ''}` } });
       const data = await res.json();
       if (data.success && Array.isArray(data.files)) {
         setMediaFiles(data.files);
@@ -82,19 +82,13 @@ export const ImageSelectModal: React.FC<ImageSelectModalProps> = ({
     reader.onload = async () => {
       const base64Str = reader.result as string;
       try {
-        const githubRepo = localStorage.getItem('irem_github_repo') || undefined;
-        const githubToken = localStorage.getItem('irem_github_token') || undefined;
-
         const res = await fetch('/api/media/upload', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionStorage.getItem('ic_admin_session_token') || ''}` },
           body: JSON.stringify({
             image: base64Str,
             folder: uploadFolder || (selectedFolder === 'all' ? 'gallery' : selectedFolder),
-            filename: file.name,
-            githubRepo,
-            githubToken,
-            triggerDeploy: false
+            filename: file.name
           })
         });
         const data = await res.json();
@@ -102,7 +96,7 @@ export const ImageSelectModal: React.FC<ImageSelectModalProps> = ({
           onSelectSystemImage(data.url);
           onClose();
         } else {
-          alert(`Görsel Yükleme Hatası:\n${data.error || 'GitHub yüklemesi başarısız oldu.'}`);
+          alert(`Görsel Yükleme Hatası:\n${data.error || 'Yerel sunucuya yükleme başarısız oldu.'}`);
         }
       } catch (err: any) {
         console.error("Direct modal upload error:", err);
@@ -377,7 +371,7 @@ export const ImageSelectModal: React.FC<ImageSelectModalProps> = ({
                         try {
                           const res = await fetch('/api/fetch-external-image', {
                             method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
+                            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionStorage.getItem('ic_admin_session_token') || ''}` },
                             body: JSON.stringify({ url: urlVal, folder: selectedFolder === 'all' ? 'gallery' : selectedFolder })
                           });
                           const data = await res.json();

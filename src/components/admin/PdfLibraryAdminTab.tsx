@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FileText, Upload, Search, Trash2, ExternalLink, Copy, RefreshCw, CheckCircle2 } from 'lucide-react';
-import { deletePdfFromLibrary, listPdfLibrary, PdfLibraryItem, uploadPdfToLibrary } from '../../catalog/pdfLibrary';
+import { deletePdfFromLibrary, getPdfLibraryAdminToken, listPdfLibrary, PdfLibraryItem, uploadPdfToLibrary } from '../../catalog/pdfLibrary';
 
 export const PdfLibraryAdminTab: React.FC = () => {
   const [files, setFiles] = useState<PdfLibraryItem[]>([]);
@@ -27,19 +27,31 @@ export const PdfLibraryAdminTab: React.FC = () => {
     try {
       const item = await uploadPdfToLibrary(file);
       setFiles(prev => [item, ...prev.filter(x => x.id !== item.id)]);
-      setMessage(`✓ ${item.name} GitHub PDF Kütüphanesine yüklendi.`);
+      setMessage(`✓ ${item.name} yerel sunucuya yüklendi.`);
     } catch (e:any) {
       setMessage(e?.message || 'PDF yüklenemedi.');
     } finally { setUploading(false); if (inputRef.current) inputRef.current.value = ''; }
   };
 
   const remove = async (item: PdfLibraryItem) => {
-    if (!window.confirm(`"${item.name}" PDF'sini GitHub Kütüphanesinden silmek istiyor musunuz?`)) return;
+    if (!window.confirm(`"${item.name}" PDF'sini yerel kütüphaneden silmek istiyor musunuz?`)) return;
     try {
       await deletePdfFromLibrary(item.id);
       setFiles(prev => prev.filter(x => x.id !== item.id));
       setMessage(`✓ ${item.name} silindi.`);
     } catch (e:any) { setMessage(e?.message || 'PDF silinemedi.'); }
+  };
+
+  const openPdf = async (item: PdfLibraryItem) => {
+    const popup = window.open('about:blank','_blank');
+    if (!popup) { setMessage('PDF görüntülemek için açılır pencereye izin verin.'); return; }
+    try {
+      const response = await fetch(item.rawUrl,{cache:'no-store',headers:{Authorization:`Bearer ${getPdfLibraryAdminToken()}`}});
+      if (!response.ok) throw new Error('PDF açılamadı.');
+      const objectUrl = URL.createObjectURL(await response.blob());
+      popup.location.href = objectUrl;
+      window.setTimeout(()=>URL.revokeObjectURL(objectUrl),60_000);
+    } catch (error:any) { popup.close(); setMessage(error?.message || 'PDF açılamadı.'); }
   };
 
   const copy = async (url:string) => {
@@ -55,13 +67,13 @@ export const PdfLibraryAdminTab: React.FC = () => {
         <div>
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-[#082C6C]/10 text-[#082C6C] flex items-center justify-center"><FileText className="w-6 h-6"/></div>
-            <div><h2 className="text-base font-bold text-slate-900">PDF Kütüphanesi</h2><p className="text-xs text-slate-500">PDF'ler GitHub'da ayrı bir dosya kütüphanesinde saklanır.</p></div>
+            <div><h2 className="text-base font-bold text-slate-900">PDF Kütüphanesi</h2><p className="text-xs text-slate-500">PDF'ler bu sunucunun kalıcı dosya alanında saklanır.</p></div>
           </div>
         </div>
         <div>
           <button onClick={()=>inputRef.current?.click()} disabled={uploading} className="px-5 py-3 rounded-xl bg-[#082C6C] text-white text-xs font-extrabold flex items-center gap-2 disabled:opacity-50">
             {uploading?<RefreshCw className="w-4 h-4 animate-spin"/>:<Upload className="w-4 h-4"/>}
-            {uploading?'GitHub’a yükleniyor…':'PDF Yükle'}
+            {uploading?'Sunucuya yükleniyor…':'PDF Yükle'}
           </button>
           <input ref={inputRef} hidden type="file" accept="application/pdf,.pdf" onChange={e=>upload(e.target.files?.[0])}/>
         </div>
@@ -81,9 +93,8 @@ export const PdfLibraryAdminTab: React.FC = () => {
            <div className="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0"><FileText className="w-6 h-6"/></div>
            <div className="min-w-0"><h3 className="font-bold text-sm text-slate-900 truncate">{item.name}</h3><p className="text-[11px] text-slate-500 mt-1 truncate">{item.filename}</p><p className="text-[11px] text-slate-400 mt-1">{item.size ? `${(item.size/1024/1024).toFixed(2)} MB` : 'Boyut bilinmiyor'}</p></div>
          </div>
-         <div className="mt-4 grid grid-cols-3 gap-2">
-           <a href={item.rawUrl} target="_blank" rel="noreferrer" className="py-2 rounded-lg bg-slate-50 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1"><ExternalLink className="w-3.5 h-3.5"/> Aç</a>
-           <button onClick={()=>copy(item.rawUrl)} className="py-2 rounded-lg bg-slate-50 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1"><Copy className="w-3.5 h-3.5"/> Link</button>
+         <div className="mt-4 grid grid-cols-2 gap-2">
+           <button onClick={()=>openPdf(item)} className="py-2 rounded-lg bg-slate-50 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1"><ExternalLink className="w-3.5 h-3.5"/> Aç</button>
            <button onClick={()=>remove(item)} className="py-2 rounded-lg bg-rose-50 text-rose-700 text-[11px] font-bold flex items-center justify-center gap-1"><Trash2 className="w-3.5 h-3.5"/> Sil</button>
          </div>
        </div>)}

@@ -155,7 +155,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
     systemConfig,
     updateSystemConfig,
     testimonials,
-    triggerDeploy,
     isDirty,
     setIsDirty,
     markDirty,
@@ -188,9 +187,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
 
   // Session is intentionally kept only in React memory.
   // AdminPage unmounts when the user leaves /admin, so returning to the admin
-  // page always requires the password again. We do NOT run periodic verification
-  // here because Vercel serverless instances can be different between requests;
-  // that old heartbeat could incorrectly log an active admin out.
+  // page always requires the password again. No external identity service is used.
 
   // Admin Panel Tabs
   const [activeTab, setActiveTab] = useState<'overview' | 'appointments' | 'fair' | 'general' | 'collection' | 'craftsmanship' | 'faq' | 'contact' | 'page_builder' | 'presets' | 'leads' | 'crm' | 'testimonials' | 'newsletter' | 'email' | 'system' | 'media' | 'deployment_exp' | 'seo' | 'appearance' | 'analytics' | 'security' | 'ai_arch' | 'live_monitor' | 'backup' | 'ai_training' | 'infrastructure' | 'conv_logs' | 'site_home' | 'site_brand' | 'site_workshop' | 'site_wholesale' | 'site_contact' | 'trendyol_import'>('overview');
@@ -224,7 +221,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
       case 'newsletter': return 'Haber Bülteni & Şablonlar';
       case 'faq': return 'Sıkça Sorulan Sorular';
       case 'contact': return 'İletişim & Duyuru Bandı';
-      case 'system': return 'Deploy & GitHub Yayınlama';
+      case 'system': return 'Yerel Sunucu ve Depolama';
       case 'email': return 'E-Posta & SMTP Ayarları';
       case 'seo': return 'SEO, Robots & Sitemap';
       case 'analytics': return 'Analiz & Performans';
@@ -240,48 +237,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
     }
   };
 
-  const [githubRepoInput, setGithubRepoInput] = useState<string>(() => { const savedRepo = systemConfig.githubRepo || localStorage.getItem('irem_github_repo') || 'HESAPiX/irem-comfort'; return savedRepo === 'kadirkarga25-rgb/irem-comfort' ? 'HESAPiX/irem-comfort' : savedRepo; });
-  const [githubBranchInput, setGithubBranchInput] = useState<string>(() => systemConfig.githubBranch || localStorage.getItem('irem_github_branch') || 'main');
-  const [githubTokenInput, setGithubTokenInput] = useState<string>('');
-  const [isTestingGithub, setIsTestingGithub] = useState(false);
-  const [githubTestResult, setGithubTestResult] = useState<{ success: boolean; message: string; details?: string[] } | null>(null);
+  const [isSavingLocalSettings, setIsSavingLocalSettings] = useState<boolean>(false);
 
-  const [persistenceDiagnostics, setPersistenceDiagnostics] = useState<{
-    source: string;
-    lastCommitSha: string;
-    lastPublishedAt: string;
-    currentHeroImage: string;
-    githubHeroImage: string;
-    status: string;
-    lastError: string | null;
-    repo: string;
-    branch: string;
-  } | null>(null);
+  const [isSavingLocalSettings, setIsSavingLocalSettings] = useState<boolean>(false);
 
-  const [isPublishingDirect, setIsPublishingDirect] = useState(false);
-
-  const fetchDiagnostics = async () => {
-    try {
-      const res = await fetch('/api/settings/diagnostics');
-      const data = await res.json();
-      if (data?.success && data?.diagnostics) {
-        setPersistenceDiagnostics(data.diagnostics);
-      }
-    } catch (e) {}
-  };
-
-  useEffect(() => {
-    fetchDiagnostics();
-    const interval = setInterval(fetchDiagnostics, 4000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const handlePublishSettingsDirect = async () => {
-    setIsPublishingDirect(true);
+  const saveAllMediaLocally = async (quiet: boolean = false) => {
+    setIsSavingLocalSettings(true);
     try {
       const freshStatePayload = getCurrentAdminState({
-        githubRepo: githubRepoInput,
-        githubBranch: githubBranchInput,
         emailConfig,
         newsletterSubject,
         newsletterBadge,
@@ -294,125 +257,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
         newsletterOfferBox
       });
 
-      const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 45000);
-      const res = await fetch('/api/publish-settings', {
+      const res = await fetch('/api/settings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken || ''}` },
         body: JSON.stringify({
-          repo: githubRepoInput || localStorage.getItem('irem_github_repo') || 'HESAPiX/irem-comfort',
-          branch: githubBranchInput || localStorage.getItem('irem_github_branch') || 'main',
-          settings: freshStatePayload,
-          commitMessage: 'Admin: Site değişiklikleri yayınlandı'
-        })
-      }).finally(() => window.clearTimeout(timeout));
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.publishSuccess) {
-        setIsDirty(false);
-        showToast(data.vercelDeployTriggered ? "✓ GitHub kaydı doğrulandı ve Vercel Production yayını başlatıldı!" : "✓ GitHub kaydı tamamlandı.");
-        if (data.settings) {
-          try {
-            localStorage.setItem('ic_admin_draft_settings_v1', JSON.stringify(data.settings));
-          } catch (e) {}
-        }
-        if (data.diagnostics) {
-          setPersistenceDiagnostics(data.diagnostics);
-        }
-      } else {
-        showToast("❌ Yayınlama hatası: " + (data.error || "Bilinmeyen hata"));
-      }
-    } catch (err: any) {
-      showToast("❌ Yayınlama isteği iletilemedi.");
-    } finally {
-      setIsPublishingDirect(false);
-    }
-  };
-
-  const [commitMessageInput, setCommitMessageInput] = useState<string>('Site ayarları ve görseller güncellendi');
-  const [isDeployingInAdmin, setIsDeployingInAdmin] = useState(false);
-  const [deployResult, setDeployResult] = useState<{ success?: boolean; message?: string; logs?: string[]; durationString?: string } | null>(null);
-  const [deployProgress, setDeployProgress] = useState<any>(null);
-
-  const handleSaveGithubSettings = () => {
-    localStorage.setItem('irem_github_repo', githubRepoInput);
-    localStorage.setItem('irem_github_branch', githubBranchInput);
-    localStorage.removeItem('irem_github_token');
-    updateSystemConfig({
-      githubRepo: githubRepoInput,
-      githubBranch: githubBranchInput
-    });
-    showToast('GitHub ayarları başarıyla kaydedildi.');
-  };
-
-  const handleTestGithubConnection = async () => {
-    setIsTestingGithub(true);
-    setGithubTestResult(null);
-    try {
-      const res = await fetch('/api/github-test', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          githubRepo: githubRepoInput,
-          githubBranch: githubBranchInput
-        })
-      });
-      const data = await res.json();
-      if (data.success) {
-        setGithubTestResult({
-          success: true,
-          message: data.message || '🟢 GitHub bağlantısı başarılı.',
-          details: data.details || [
-            '✓ Repository bulundu.',
-            '✓ Yazma izni var.',
-            '✓ Branch bulundu.'
-          ]
-        });
-      } else {
-        setGithubTestResult({
-          success: false,
-          message: '🔴 GitHub bağlantısı başarısız.',
-          details: [data.error || 'GitHub bağlantı testi başarısız oldu.']
-        });
-      }
-    } catch (err) {
-      setGithubTestResult({
-        success: false,
-        message: '🔴 GitHub bağlantısı başarısız.',
-        details: ['GitHub API servisine erişilemedi.']
-      });
-    } finally {
-      setIsTestingGithub(false);
-    }
-  };
-
-  const [isSyncingGithub, setIsSyncingGithub] = useState<boolean>(false);
-
-  const syncAllMediaToGithub = async (quiet: boolean = false) => {
-    setIsSyncingGithub(true);
-    try {
-      const freshStatePayload = getCurrentAdminState({
-        githubRepo: githubRepoInput,
-        githubBranch: githubBranchInput,
-        emailConfig,
-        newsletterSubject,
-        newsletterBadge,
-        newsletterTitle,
-        newsletterSubtitle,
-        newsletterBody,
-        newsletterCtaText,
-        newsletterCtaUrl,
-        newsletterBanner,
-        newsletterOfferBox
-      });
-
-      const res = await fetch('/api/sync-github', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          repo: githubRepoInput || localStorage.getItem('irem_github_repo'),
-          branch: githubBranchInput || localStorage.getItem('irem_github_branch'),
-          commitMessage: 'Admin: Görseller ve ayarlar GitHub deposuna aktarıldı',
           settings: freshStatePayload
         })
       });
@@ -424,22 +272,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
             localStorage.setItem('ic_admin_draft_settings_v1', JSON.stringify(data.settings));
           } catch (e) {}
         }
-        if (data.diagnostics) {
-          setPersistenceDiagnostics(data.diagnostics);
-        }
         if (!quiet) {
-          showToast(data.vercelDeployTriggered ? '✓ GitHub kaydı tamamlandı ve Vercel Production yayını başlatıldı!' : '✓ GitHub kaydı tamamlandı.');
+          showToast('✓ Ayarlar SQLite veritabanına kaydedildi.');
         }
       } else if (!quiet) {
         showToast('❌ Yayınlama hatası: ' + (data.error || 'Bilinmeyen hata'));
       }
     } catch (err) {
-      console.error("Failed to sync media to GitHub:", err);
+      console.error('Failed to save local settings:', err);
       if (!quiet) {
-        showToast('❌ GitHub ile bağlantı kurulamadı.');
+        showToast('❌ Yerel sunucuya bağlanılamadı.');
       }
     } finally {
-      setIsSyncingGithub(false);
+      setIsSavingLocalSettings(false);
     }
   };
 
@@ -468,8 +313,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
       return;
     }
 
-    // Giriş yapılmış admin oturumunda çıkış artık mevcut tam ayar paketini
-    // GitHub'a gönderir. Böylece localStorage yalnızca taslak/cache olarak kalır.
+    // Giriş yapılmış admin oturumunda çıkış öncesi tüm ayarlar yerel sunucuya kaydedilir.
     if (isDirty) {
       setPendingExitAction(() => action);
       setShowExitConfirmModal(true);
@@ -497,8 +341,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
     setIsSavingAll(true);
     try {
       const res = await saveAllChanges({
-        githubRepo: githubRepoInput,
-        githubBranch: githubBranchInput,
         emailConfig,
         newsletterSubject,
         newsletterBadge,
@@ -511,7 +353,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
         newsletterOfferBox
       });
       if (res.success) {
-        showToast("✓ Tüm değişiklikler site_settings.json olarak GitHub'a kalıcı kaydedildi!");
+        showToast('✓ Tüm değişiklikler yerel sunucuya kaydedildi.');
         return true;
       }
       showToast('❌ Kaydetme hatası: ' + res.message);
@@ -660,7 +502,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
     if (isAuthenticated) {
       const loadLeads = async () => {
         try {
-          const res = await fetch('/api/contact/leads');
+          const res = await fetch('/api/contact/leads', { headers: { Authorization: `Bearer ${sessionToken || ''}` } });
           if (res.ok) {
             const data = await res.json();
             if (data.leads && Array.isArray(data.leads)) {
@@ -674,7 +516,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
 
       const loadEmailConfig = async () => {
         try {
-          const res = await fetch('/api/email/config');
+          const res = await fetch('/api/email/config', { headers: { Authorization: `Bearer ${sessionToken || ''}` } });
           if (res.ok) {
             const data = await res.json();
             if (data.config) {
@@ -785,7 +627,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
 
     // Fetch latest subscribers list directly from server API
     try {
-      const res = await fetch('/api/newsletter/subscribers');
+      const res = await fetch('/api/newsletter/subscribers', { headers: { Authorization: `Bearer ${sessionToken || ''}` } });
       if (res.ok) {
         const data = await res.json();
         if (data.subscribers && Array.isArray(data.subscribers) && data.subscribers.length > 0) {
@@ -829,7 +671,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
     try {
       const response = await fetch('/api/newsletter/send-bulk', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken || ''}` },
         body: JSON.stringify({
           subject: newsletterSubject,
           htmlBody: compiledHtml,
@@ -883,7 +725,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
     try {
       const response = await fetch('/api/newsletter/send-bulk', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken || ''}` },
         body: JSON.stringify({
           subject: `[TEST] ${newsletterSubject}`,
           htmlBody: compiledHtml,
@@ -911,7 +753,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
     try {
       const res = await fetch('/api/email/config', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken || ''}` },
         body: JSON.stringify(emailConfig),
       });
 
@@ -940,7 +782,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
     try {
       const res = await fetch('/api/email/test', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken || ''}` },
         body: JSON.stringify({
           testEmail: testEmailAddress,
           testConfig: emailConfig,
@@ -1000,6 +842,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
 
       if (res.ok && data.success && data.token) {
         setSessionToken(data.token);
+        sessionStorage.setItem('ic_admin_session_token', data.token);
         setIsAuthenticated(true);
         setPassword('');
 
@@ -1036,6 +879,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
       } catch (e) {}
     }
     setSessionToken(null);
+    sessionStorage.removeItem('ic_admin_session_token');
     setIsAuthenticated(false);
     setPassword('');
   };
@@ -1424,11 +1268,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
             <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping" title="Kaydedilmemiş değişiklikler var" />
           )}
           <button
-            onClick={() => syncAllMediaToGithub(false)}
-            disabled={isSyncingGithub}
+            onClick={() => saveAllMediaLocally(false)}
+            disabled={isSavingLocalSettings}
             className="p-2 bg-amber-400 text-slate-950 font-bold rounded-lg text-xs cursor-pointer"
           >
-            <RefreshCw className={`w-4 h-4 ${isSyncingGithub ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${isSavingLocalSettings ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>
@@ -1676,13 +1520,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
             </button>
 
             <button
-              onClick={() => syncAllMediaToGithub(false)}
-              disabled={isSyncingGithub}
+              onClick={() => saveAllMediaLocally(false)}
+              disabled={isSavingLocalSettings}
               className="px-4 py-2 rounded-xl bg-[#062050] hover:bg-[#0A2D6F] text-amber-300 font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-sm disabled:opacity-50 border border-amber-400/30"
-              title="Kaydedilmiş son durumu canlı production siteye (GitHub) gönderir"
+              title="Site ayarlarını yerel SQLite veritabanına kaydeder"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isSyncingGithub ? 'animate-spin' : ''}`} />
-              <span>{isSyncingGithub ? 'Yayınlanıyor...' : 'Yayınla (Live Production)'}</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${isSavingLocalSettings ? 'animate-spin' : ''}`} />
+              <span>{isSavingLocalSettings ? 'Kaydediliyor...' : 'Yerel Sunucuya Kaydet'}</span>
             </button>
 
             <button
@@ -3313,7 +3157,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
                 <button
                   onClick={async () => {
                     try {
-                      const res = await fetch('/api/contact/leads');
+                      const res = await fetch('/api/contact/leads', { headers: { Authorization: `Bearer ${sessionToken || ''}` } });
                       if (res.ok) {
                         const data = await res.json();
                         setContactLeads(data.leads || []);
@@ -4165,7 +4009,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
         {/* Tab: SEO & SITEMAP */}
         {activeTab === 'seo' && <SeoAdminTab />}
 
-        {/* Tab 10: SYSTEM & GITHUB DEPLOY */}
+        {/* Tab 10: SYSTEM & LOCAL STORAGE */}
         {activeTab === 'system' && (
           <div className="space-y-6">
             
@@ -4176,9 +4020,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
                   <Server className="w-5 h-5 text-purple-300" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-lg text-white font-serif-luxury">Sistem Ayarları & GitHub/Vercel Deploy</h3>
+                  <h3 className="font-bold text-lg text-white font-serif-luxury">Sistem Ayarları ve Yerel Sunucu</h3>
                   <p className="text-xs text-slate-300 font-light">
-                    Yapılan tüm görselleri ve ayarları doğrudan GitHub repository'nize aktararak Vercel üzerinde otomatik yayınlayabilirsiniz.
+                    Ayarlar, yüklenen görseller ve dosyalar yalnızca bu Ubuntu sunucusunda saklanır. GitHub çalışma zamanında kullanılmaz.
                   </p>
                 </div>
               </div>
@@ -4282,372 +4126,28 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
               </div>
             </div>
 
-            {/* Section 2: Persistence Diagnostics & GitHub Settings */}
-            <div className="space-y-6">
-              
-              {/* PERSISTENCE DIAGNOSTICS CARD */}
-              <div className="p-6 rounded-2xl bg-[#031533] text-white space-y-4 border border-blue-900/60 shadow-xl">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
-                  <div className="flex items-center gap-2">
-                    <Database className="w-5 h-5 text-amber-400" />
-                    <div>
-                      <h4 className="font-extrabold text-white text-base">Site Ayarları Kalıcılık Teşhisi (Persistence Diagnostics)</h4>
-                      <p className="text-xs text-blue-200">GitHub Single Source of Truth & Canlı Doğrulama Durumu</p>
-                    </div>
-                  </div>
-
-                  {persistenceDiagnostics && (
-                    <span className={`px-3 py-1 rounded-full text-xs font-bold font-mono border flex items-center gap-1.5 ${
-                      persistenceDiagnostics.status === 'SYNCHRONIZED' 
-                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' 
-                        : persistenceDiagnostics.status === 'UNSAVED' 
-                        ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                        : 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-                    }`}>
-                      {persistenceDiagnostics.status === 'SYNCHRONIZED' && '🟢 GitHub İle Senkronize'}
-                      {persistenceDiagnostics.status === 'UNSAVED' && '🟡 Yayınlanmamış Taslak Değişiklik Var'}
-                      {persistenceDiagnostics.status === 'ERROR' && '🔴 Senkronizasyon Hatası'}
-                    </span>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs font-mono">
-                  <div className="p-3 bg-white/5 rounded-xl border border-white/10 space-y-1">
-                    <span className="text-blue-300 text-[10px] uppercase font-sans font-bold block">Veri Kaynağı (Source)</span>
-                    <span className="text-white font-bold block">{persistenceDiagnostics?.source || 'Yükleniyor...'}</span>
-                  </div>
-
-                  <div className="p-3 bg-white/5 rounded-xl border border-white/10 space-y-1">
-                    <span className="text-blue-300 text-[10px] uppercase font-sans font-bold block">Son Commit SHA</span>
-                    <span className="text-amber-300 font-bold block truncate">{persistenceDiagnostics?.lastCommitSha?.slice(0, 8) || 'Bilinmiyor'}</span>
-                  </div>
-
-                  <div className="p-3 bg-white/5 rounded-xl border border-white/10 space-y-1">
-                    <span className="text-blue-300 text-[10px] uppercase font-sans font-bold block">Son Yayınlanma Zamanı</span>
-                    <span className="text-white font-bold block truncate font-sans">
-                      {persistenceDiagnostics?.lastPublishedAt ? new Date(persistenceDiagnostics.lastPublishedAt).toLocaleTimeString('tr-TR') : 'Yayınlanmadı'}
-                    </span>
-                  </div>
-
-                  <div className="p-3 bg-white/5 rounded-xl border border-white/10 space-y-1">
-                    <span className="text-blue-300 text-[10px] uppercase font-sans font-bold block">Depo (Repo / Branch)</span>
-                    <span className="text-emerald-300 font-bold block truncate">{persistenceDiagnostics?.repo || 'irem-comfort'}</span>
-                  </div>
-                </div>
-
-                {/* Verification Check */}
-                <div className="p-3 bg-slate-900/80 rounded-xl border border-white/10 text-xs font-mono space-y-1">
-                  <div className="flex items-center justify-between text-slate-300 font-bold">
-                    <span>Hero Görsel Doğrulaması:</span>
-                    <span className="text-emerald-400">
-                      {persistenceDiagnostics?.githubHeroImage && persistenceDiagnostics?.currentHeroImage === persistenceDiagnostics?.githubHeroImage
-                        ? '✓ Canlı GitHub & Bellek Birebir Aynı'
-                        : '⚠️ Taslak Görsel GitHub Onayı Bekliyor'}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-400 truncate">
-                    Mevcut: {persistenceDiagnostics?.currentHeroImage || 'Yok'}
-                  </p>
-                  <p className="text-[11px] text-emerald-400/80 truncate">
-                    GitHub: {persistenceDiagnostics?.githubHeroImage || 'Henüz doğrulanmadı'}
-                  </p>
-                </div>
-
-                <div className="flex justify-end pt-1">
-                  <button
-                    type="button"
-                    disabled={isPublishingDirect}
-                    onClick={handlePublishSettingsDirect}
-                    className="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer active:scale-95 disabled:opacity-50"
-                  >
-                    <Upload className="w-4 h-4" />
-                    <span>{isPublishingDirect ? "GitHub'a Kaydediliyor..." : "Değişiklikleri GitHub'a Kaydet & Yayınla"}</span>
-                  </button>
+            {/* Yerel sunucu veri mimarisi */}
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 space-y-3">
+              <div className="flex items-center gap-3">
+                <Database className="w-6 h-6 text-emerald-700" />
+                <div>
+                  <h4 className="font-extrabold text-emerald-950">Tek veri merkezi: İrem Comfort Ubuntu sunucusu</h4>
+                  <p className="text-xs text-emerald-800">Tüm çalışma verileri SQLite ve sunucunun yerel diskinde saklanır.</p>
                 </div>
               </div>
-
-              {/* GitHub Settings Card */}
-              <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-6">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xl">⚙️</span>
-                    <div>
-                      <h4 className="font-bold text-[#111111] text-base">GitHub Ayarları</h4>
-                      <p className="text-xs text-slate-500">Repository, branch ve GitHub App yapılandırması</p>
-                    </div>
-                  </div>
-                  <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-bold">
-                    GitHub App • Sunucu Kimlik Doğrulaması
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  {/* Repository */}
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700 block">Repository (kullanıcı/repo)</label>
-                    <input
-                      type="text"
-                      value={githubRepoInput}
-                      onChange={(e) => setGithubRepoInput(e.target.value)}
-                      placeholder="HESAPiX/irem-comfort"
-                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:border-[#082C6C] focus:outline-none bg-slate-50 font-mono font-bold"
-                    />
-                  </div>
-
-                  {/* Branch */}
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700 block">Branch</label>
-                    <input
-                      type="text"
-                      value={githubBranchInput}
-                      onChange={(e) => setGithubBranchInput(e.target.value)}
-                      placeholder="main"
-                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:border-[#082C6C] focus:outline-none bg-slate-50 font-mono"
-                    />
-                  </div>
-
-                  {/* GitHub App */}
-                  <div className="space-y-1.5 md:col-span-2">
-                    <label className="text-xs font-bold text-slate-700 block">GitHub App Bağlantısı</label>
-                    <div className="w-full px-3.5 py-3 text-xs rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 font-bold">
-                      🟢 GitHub App aktif — Repository: HESAPiX/irem-comfort — Branch: main
-                    </div>
-                    <p className="text-[11px] text-slate-500">
-                      GitHub kimlik doğrulaması sunucu tarafında GitHub App ile yapılır. Personal Access Token tarayıcıda saklanmaz.
-                    </p>
-                  </div>
-
-                {/* Action Buttons */}
-                <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100">
-                  <button
-                    type="button"
-                    onClick={handleSaveGithubSettings}
-                    className="px-5 py-2.5 rounded-xl bg-[#082C6C] hover:bg-[#062050] text-white text-xs font-bold transition-all shadow-xs flex items-center gap-2 cursor-pointer active:scale-98"
-                  >
-                    <Save className="w-4 h-4" />
-                    <span>Ayarları Kaydet</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={isTestingGithub}
-                    onClick={handleTestGithubConnection}
-                    className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold transition-all flex items-center gap-2 cursor-pointer active:scale-98 disabled:opacity-50"
-                  >
-                    <Shield className={`w-4 h-4 text-emerald-600 ${isTestingGithub ? 'animate-spin' : ''}`} />
-                    <span>{isTestingGithub ? 'Test Ediliyor...' : 'Bağlantıyı Test Et'}</span>
-                  </button>
-                </div>
-
-                {/* Connection Test Output Card */}
-                {githubTestResult && (
-                  <div className={`p-4 rounded-xl text-xs font-mono border space-y-2.5 ${
-                    githubTestResult.success 
-                      ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200 shadow-md' 
-                      : 'bg-rose-950/90 border-rose-500/40 text-rose-200 shadow-md'
-                  }`}>
-                    <div className="font-bold text-sm border-b border-white/10 pb-2 flex items-center gap-2">
-                      <span>Sonuç:</span>
-                      <span className={githubTestResult.success ? 'text-emerald-300' : 'text-rose-300'}>
-                        {githubTestResult.message}
-                      </span>
-                    </div>
-
-                    {githubTestResult.details && githubTestResult.details.length > 0 && (
-                      <div className="space-y-1 pt-1 font-sans text-xs">
-                        {githubTestResult.details.map((item, idx) => (
-                          <div key={idx} className="flex items-center gap-2 font-medium">
-                            <span className={githubTestResult.success ? 'text-emerald-300 font-bold' : 'text-rose-300 font-bold'}>
-                              {item}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-emerald-950">
+                <div>✓ Site ayarları, CRM ve randevular: SQLite</div>
+                <div>✓ Görseller, PDF'ler ve kataloglar: yerel disk</div>
+                <div>✓ Özel kataloglar: yerel şifreli depolama</div>
+                <div>✓ Yedekler: yalnızca sunucunun kendi diski</div>
               </div>
-
-              {/* Deploy Status & Action Card */}
-              <div className="p-6 rounded-2xl bg-slate-900 text-white space-y-5 border border-slate-800 shadow-xl">
-                <div className="flex flex-wrap items-center justify-between gap-3 text-xs border-b border-slate-800 pb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xl">🚀</span>
-                    <span className="font-bold text-sm text-slate-200">GitHub & Vercel Otomatik Yayınlama</span>
-                  </div>
-
-                  <span className="text-slate-300 font-mono">
-                    Son Yayınlanma: <strong className="text-amber-400 font-sans">{systemConfig.lastDeployedAt ? new Date(systemConfig.lastDeployedAt).toLocaleString('tr-TR') : 'Henüz yapılmadı'}</strong>
-                  </span>
-                  
-                  {isDeployingInAdmin && (
-                    <span className="px-3 py-1 rounded-full bg-blue-500/30 text-blue-300 border border-blue-400/40 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 animate-pulse">
-                      <RefreshCw className="w-3 h-3 text-blue-400 animate-spin" />
-                      Yayınlama Devam Ediyor
-                    </span>
-                  )}
-                </div>
-
-                {/* Commit Message Input */}
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                    <GitBranch className="w-3.5 h-3.5 text-amber-400" />
-                    Güncelleme / Commit Açıklaması (Versiyon Açıklaması)
-                  </label>
-                  <input
-                    type="text"
-                    value={commitMessageInput}
-                    onChange={(e) => setCommitMessageInput(e.target.value)}
-                    placeholder="Örn: Ana sayfa fotoğrafları ve fuar bilgileri güncellendi"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs focus:ring-2 focus:ring-amber-500 focus:outline-hidden"
-                  />
-                  <p className="text-[11px] text-slate-400">
-                    * Kaydedilen GitHub ayarları (Repo, Branch) otomatik olarak yüklenip kullanılacaktır. GitHub App sunucu tarafında kullanılır.
-                  </p>
-                </div>
-
-                {/* Live Deployment Progress Details */}
-                {(isDeployingInAdmin || deployProgress) && (
-                  <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 font-mono text-xs">
-                    <div className="flex items-center justify-between text-slate-300 font-bold">
-                      <span className="flex items-center gap-1.5">
-                        <Sparkles className="w-4 h-4 text-amber-400 animate-pulse" />
-                        Aşama Durumu: {deployProgress?.status || 'UPLOADING'}
-                      </span>
-                      {deployProgress?.durationString && (
-                        <span className="text-amber-400 font-bold bg-amber-500/10 px-2.5 py-1 rounded border border-amber-500/30">
-                          Duration: {deployProgress.durationString}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Dynamic Progress Bar */}
-                    <div className="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden p-0.5 border border-slate-700">
-                      <div
-                        className="h-full bg-gradient-to-r from-amber-500 via-emerald-400 to-emerald-500 rounded-full transition-all duration-500"
-                        style={{
-                          width: `${Math.min(100, Math.round((((deployProgress?.stepIndex ?? 0) + 1) / 9) * 100))}%`
-                        }}
-                      />
-                    </div>
-
-                    {/* Step Logs List */}
-                    <div className="space-y-1.5 pt-1 max-h-48 overflow-y-auto">
-                      {deployProgress?.logs?.map((logItem: string, idx: number) => {
-                        const isSuccess = logItem.startsWith('✓');
-                        const isPending = logItem.startsWith('⏳');
-                        const isFailed = logItem.startsWith('❌');
-
-                        return (
-                          <div
-                            key={idx}
-                            className={`flex items-center gap-2 font-medium text-[11px] ${
-                              isFailed
-                                ? 'text-rose-400 font-bold'
-                                : isPending
-                                ? 'text-amber-300 animate-pulse font-bold'
-                                : 'text-emerald-300'
-                            }`}
-                          >
-                            {isSuccess && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
-                            {isPending && <RefreshCw className="w-3.5 h-3.5 text-amber-400 animate-spin shrink-0" />}
-                            {isFailed && <AlertCircle className="w-3.5 h-3.5 text-rose-500 shrink-0" />}
-                            <span>{logItem}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Final Deploy Result */}
-                {deployResult && !isDeployingInAdmin && (
-                  <div className={`p-4 rounded-xl text-xs font-medium border space-y-2 ${
-                    deployResult.success 
-                      ? 'bg-emerald-950/80 border-emerald-500/40 text-emerald-200' 
-                      : 'bg-rose-950/80 border-rose-500/40 text-rose-200'
-                  }`}>
-                    <div className="flex items-center gap-2 font-bold text-sm">
-                      {deployResult.success ? (
-                        <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
-                      ) : (
-                        <AlertCircle className="w-5 h-5 shrink-0 text-rose-400" />
-                      )}
-                      <span>{deployResult.success ? 'Deployment completed successfully.' : deployResult.message}</span>
-                    </div>
-
-                    {deployResult.durationString && (
-                      <p className="font-mono text-xs text-amber-300 font-bold">
-                        Duration: {deployResult.durationString}
-                      </p>
-                    )}
-
-                    {deployResult.logs && Array.isArray(deployResult.logs) && (
-                      <div className="pt-2 border-t border-emerald-800/60 font-mono text-[11px] space-y-1 text-emerald-300">
-                        {deployResult.logs.map((logStr: string, idx: number) => (
-                          <div key={idx} className="flex items-center gap-1.5">
-                            <span>{logStr}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <button
-                  disabled={isDeployingInAdmin}
-                  onClick={async () => {
-                    setIsDeployingInAdmin(true);
-                    setDeployResult(null);
-                    setDeployProgress(null);
-                    showToast('Değişiklikler GitHub\'a kaydediliyor...');
-
-                    // Auto load saved settings
-                    const activeToken = '';
-                    const activeRepo = githubRepoInput || localStorage.getItem('irem_github_repo') || systemConfig.githubRepo;
-                    const activeBranch = githubBranchInput || localStorage.getItem('irem_github_branch') || systemConfig.githubBranch;
-
-                    // Ensure systemConfig is updated
-                    updateSystemConfig({
-                      githubRepo: activeRepo,
-                      githubBranch: activeBranch
-                    });
-
-                    const res = await triggerDeploy(commitMessageInput, activeToken, (progress) => {
-                      setDeployProgress(progress);
-                    }, {
-                      githubRepo: activeRepo,
-                      githubBranch: activeBranch,
-                      emailConfig,
-                      newsletterSubject,
-                      newsletterBadge,
-                      newsletterTitle,
-                      newsletterSubtitle,
-                      newsletterBody,
-                      newsletterCtaText,
-                      newsletterCtaUrl,
-                      newsletterBanner,
-                      newsletterOfferBox
-                    });
-
-                    setIsDeployingInAdmin(false);
-                    setDeployResult(res);
-
-                    if (res.success) {
-                      showToast('🚀 Deployment completed successfully! Website is live.');
-                    } else {
-                      showToast('❌ Deployment failed. Check details below.');
-                    }
-                  }}
-                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-slate-950 font-extrabold text-xs uppercase tracking-wider shadow-lg hover:brightness-110 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 disabled:opacity-50"
-                >
-                  <Send className={`w-4 h-4 ${isDeployingInAdmin ? 'animate-spin' : ''}`} />
-                  <span>{isDeployingInAdmin ? "GitHub'a Kaydediliyor..." : '🚀 DEĞİŞİKLİKLERİ KAYDET VE YAYINLA'}</span>
+              <p className="text-xs text-emerald-800">GitHub çalışma zamanında kullanılmaz; otomatik senkronizasyon, veri yenileme veya GitHub yedeklemesi yapılmaz. Kaynak kodu güncellemesi yalnızca yönetici tarafından ayrı bir bakım işlemi olarak yapılır.</p>
+              <div className="flex justify-end">
+                <button type="button" disabled={isSavingLocalSettings} onClick={() => saveAllMediaLocally(false)} className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold disabled:opacity-50">
+                  {isSavingLocalSettings ? 'Sunucuya kaydediliyor...' : 'Tüm ayarları yerel sunucuya kaydet'}
                 </button>
               </div>
             </div>
-
-          </div>
           </div>
         )}
 
@@ -4844,7 +4344,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed">
-              Sayfadan ayrılmadan önce güncel ayarlarınız site_settings.json olarak GitHub'a kaydedilecek ve Vercel yayını başlatılacaktır. Kayıt başarısız olursa admin panelinden çıkış yapılmaz.
+              Sayfadan ayrılmadan önce güncel ayarlar SQLite veritabanına kaydedilir. Kayıt başarısız olursa admin panelinden çıkış yapılmaz.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-end gap-2.5 pt-2">
@@ -4869,7 +4369,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
                 className="w-full sm:w-auto px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold rounded-xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
               >
                 <Save className="w-4 h-4" />
-                <span>GitHub'a Kaydet ve Çık</span>
+                <span>Yerel Sunucuya Kaydet ve Çık</span>
               </button>
             </div>
           </div>
@@ -4878,4 +4378,3 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
     </div>
   );
 };
-

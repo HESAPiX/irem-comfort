@@ -1,47 +1,43 @@
-# İrem Comfort V14 — GitHub / Vercel Deployment
+# İrem Comfort — Yalnızca Ubuntu Yerel Sunucu Dağıtımı
 
-Bu paket lokal kontrolden sonra GitHub + Vercel'e yüklenmek üzere hazırlanmıştır.
+Bu sürümün çalışma ortamı mevcut Ubuntu sunucusudur (`irem-comfort.service`, port `3101`). Vercel dağıtımı, GitHub çalışma zamanı entegrasyonu veya bulut veri deposu kullanılmaz.
 
-## Kritik düzeltme
-`ProductCard.tsx` ve ilgili sayfalar `PREMIUM_PRODUCT_IMAGE_FALLBACKS` isimli export'u kullanıyordu.
-Bu export `src/constants/data.ts` içine güvenli bir boş mapping olarak eklendi. Gerçek galeri görselleri önceliklidir.
+## Veri sahipliği
 
-## Vercel Environment Variables
-Vercel > Project > Settings > Environment Variables bölümüne:
+- SQLite: `/var/lib/irem-comfort/db/irem-comfort.sqlite`
+- Görseller: `/var/lib/irem-comfort/uploads` ve `/var/lib/irem-comfort/katalog-assets`
+- PDF kütüphanesi: `/var/lib/irem-comfort/pdf-library`
+- Özel kataloglar: `/var/lib/irem-comfort/private-catalogs` (AES-256-GCM şifreli)
+- Yerel yedekler: `/var/lib/irem-comfort/backups`
 
-### Zorunlu / mevcut sistem için
-- `GITHUB_APP_ID`
-- `GITHUB_APP_INSTALLATION_ID`
-- `GITHUB_APP_PRIVATE_KEY`
-- `ADMIN_PASSWORD`
-- `ADMIN_SESSION_SECRET`
-- `SMTP_HOST`
-- `SMTP_PORT`
-- `SMTP_USER`
-- `SMTP_PASS`
-- `SMTP_SECURE`
+Uygulama istekleri bu dizinlerden hizmet alır. GitHub'a içerik, görsel, PDF, katalog, ayar, veritabanı veya yedek gönderilmez. GitHub yalnızca kaynak kodunun sürüm geçmişi için kullanılır; çalışma anında GitHub API çağrısı yapılmaz.
 
-### AI danışman için
-- `GEMINI_API_KEY`
+## Kurulum ön koşulları
 
-`GEMINI_API_KEY` yoksa AI danışman API üzerinden Gemini yanıtı alamaz; ana site yine çalışır, ancak AI özelliği çalışmaz.
+- Node.js 22.x ve npm
+- `/opt/irem-comfort/.env` dosyası (0600, `kadir:kadir`)
+- `ADMIN_SESSION_SECRET` en az 32 bayt
+- İlk kurulumda `ADMIN_PASSWORD` en az 12 karakter
+- `PRIVATE_CATALOG_ENCRYPTION_KEY`: Base64 biçiminde 32 bayt
+- SMTP gerekiyorsa `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE`
+- `IREM_DATA_DIR=/var/lib/irem-comfort`, `PORT=3101`, `NODE_ENV=production`
 
-### Yayın otomasyonu kullanılıyorsa
-- `VERCEL_DEPLOY_HOOK_URL`
+## Derleme ve çalıştırma
 
-## Vercel ayarı
-Framework: Vite
-Build command: `npm run build`
-Output directory: `dist`
+```bash
+npm ci
+npm run lint
+npm run build
+sudo systemctl restart irem-comfort.service
+curl -fsS http://127.0.0.1:3101/api/health
+```
 
-`vercel.json` API ve SPA rewrite'larını içerir.
+Canlıya alma öncesinde mevcut site yedeği alınmalı ve yeni sürüm Node 22 üzerinde test edilmelidir. HESAPiX, PostgreSQL, CasaOS ve Cloudflare servisleri değiştirilmez.
 
-## Güvenlik
-`.env` dosyası pakete dahil değildir. Şifre/API anahtarlarını GitHub'a koymayın.
+## Yedekleme
 
-## GitHub'a geçmeden önce
-1. `npm install`
-2. `npm run build`
-3. `public/site_settings.json` diff kontrolü
-4. `git status`
-5. Sonra commit/push
+`npm run backup` yerel arşivi yalnızca `/var/lib/irem-comfort/backups` altına yazar. Sağlanan systemd timer günlük yerel yedekleme içindir; GitHub veya başka bir harici hedefe aktarım yapmaz. Şifreleme anahtarının güvenli sunucu dışı saklanması ayrı bir işletim sistemi güvenlik sorumluluğudur; uygulama bu anahtarı GitHub'a yüklemez.
+
+## Eski özel katalog verisinin tek seferlik taşınması
+
+` scripts/migrate-private-catalogs.mjs ` yalnızca eski sistemdeki özel katalogları ilk kez yerel diske aktarmak için tasarlanmış geçiş aracıdır. Normal uygulama rotaları bu aracı çağırmaz ve GitHub'a bağlanmaz. Taşıma tamamlanıp yerel kataloglar doğrulanınca eski kaynağın kaldırılması ayrıca ve açık onayla yapılır.

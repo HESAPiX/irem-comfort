@@ -90,13 +90,13 @@ export const BackupAdminTab: React.FC = () => {
       // 5. CRM kayıtları
       const crmRecord = crmService.getActiveRecord();
 
-      // 6. PDF Kütüphanesi: GitHub'daki gerçek PDF dosyalarını da yedeğe göm.
+      // 6. PDF Kütüphanesi: Yerel sunucudaki PDF dosyalarını yedeğe göm.
       // Bu alan büyük olabilir; amaç yedeğin PDF'leri kaybetmemesidir.
       let pdfLibraryBackup: any = { files: [] };
       try {
         const pRes = await fetch('/api/pdf-library/admin/list', {
           cache: 'no-store',
-          headers: { Authorization: `Bearer ${sessionStorage.getItem('ic_catalog_admin_token') || ''}` }
+          headers: { Authorization: `Bearer ${sessionStorage.getItem('ic_admin_session_token') || ''}` }
         });
         if (pRes.ok) {
           const pData = await pRes.json();
@@ -104,7 +104,7 @@ export const BackupAdminTab: React.FC = () => {
           const filesWithData: any[] = [];
           for (const pdf of libraryFiles) {
             try {
-              const r = await fetch(pdf.rawUrl, { cache: 'no-store' });
+              const r = await fetch(pdf.rawUrl, { cache: 'no-store', headers: { Authorization: `Bearer ${sessionStorage.getItem('ic_admin_session_token') || ''}` } });
               if (!r.ok) continue;
               const bytes = new Uint8Array(await r.arrayBuffer());
               let binary = '';
@@ -215,7 +215,7 @@ export const BackupAdminTab: React.FC = () => {
         // 1. ImageContext üzerinden tüm ürünler ve CMS ayarlarını geri yükle
         const restoreRes = await restoreFullBackup(json);
 
-        // 2. PDF Kütüphanesini GitHub'a geri yükle.
+        // 2. PDF Kütüphanesini yerel sunucuya geri yükle.
         if (Array.isArray(json.pdfLibrary?.files)) {
           const { uploadPdfToLibrary } = await import('../../catalog/pdfLibrary');
           for (const pdf of json.pdfLibrary.files) {

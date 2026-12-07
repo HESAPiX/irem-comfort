@@ -6,3 +6,16 @@ coverage/
 *.log
 .env*
 !.env.example
+.irem-data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Operational data stays on the Ubuntu server; never commit it to GitHub.
+public/uploads/
+public/katalog-assets/
+public/pdf-library/
+public/site_settings.json
+public/catalog_settings.json
+public/pdf_library.json
+.irem-data/

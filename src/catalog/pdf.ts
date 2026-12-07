@@ -19,11 +19,11 @@ async function openPdf(source: ArrayBuffer | string) {
     return await pdfjsLib.getDocument({ data: source }).promise;
   } catch (workerError) {
     if (typeof source !== 'string') {
-      try { return await pdfjsLib.getDocument({ data: source, disableWorker: true }).promise; }
+      try { return await pdfjsLib.getDocument({ data: source, isEvalSupported: false }).promise; }
       catch { /* use the original error below */ }
     }
     const message = workerError instanceof Error ? workerError.message : 'PDF açılamadı.';
-    throw new Error(`PDF okunamadı. GitHub PDF bağlantısı erişilemiyor veya dosya bozuk olabilir. Ayrıntı: ${message}`);
+    throw new Error(`PDF okunamadı. Yerel PDF dosyası erişilemiyor veya dosya bozuk olabilir. Ayrıntı: ${message}`);
   }
 }
 

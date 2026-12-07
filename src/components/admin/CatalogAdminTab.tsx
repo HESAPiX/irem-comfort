@@ -16,7 +16,7 @@ export const CatalogAdminTab: React.FC<Props> = ({ sessionToken }) => {
       </div>
       <a className="catalog-admin-public-link" href="/katalog" target="_blank" rel="noreferrer"><ExternalLink size={16}/> Katalog sayfasını aç</a>
     </div>
-    <div className="catalog-admin-persistence"><ShieldCheck size={18}/><div><strong>Merkezi kalıcı kayıt</strong><span>Katalog bilgileri <code>catalog_settings.json</code>, PDF'ler ise ayrı <code>PDF Kütüphanesi</code> alanında GitHub üzerinde tutulur. Ana <code>site_settings.json</code> dosyasına dokunulmaz.</span></div></div>
+    <div className="catalog-admin-persistence"><ShieldCheck size={18}/><div><strong>Merkezi kalıcı kayıt</strong><span>Katalog bilgileri SQLite veritabanında; PDF dosyaları ise Ubuntu sunucusunun yerel PDF kütüphanesinde saklanır.</span></div></div>
     <div className="grid lg:grid-cols-2 gap-5">
       <div className="min-w-0"><CatalogAdminPanel sessionToken={sessionToken} /></div>
       <div className="min-w-0"><PdfLibraryAdminTab /></div>

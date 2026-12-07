@@ -39,6 +39,7 @@ export class CrmService {
 
   constructor() {
     this.activeRecord = this.initializeVisitorRecord();
+    void this.hydrateFromServer();
   }
 
   private initializeVisitorRecord(): VisitorCrmRecord {
@@ -47,8 +48,8 @@ export class CrmService {
       return existing;
     }
 
-    const newVisitorId = `VISITOR-${Math.floor(100000 + Math.random() * 900000)}`;
-    const newSessionId = `SESS-${Date.now().toString(36)}`;
+    const newVisitorId = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `VISITOR-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const newSessionId = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `SESS-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
     return {
       visitorId: newVisitorId,
@@ -87,6 +88,38 @@ export class CrmService {
     return null;
   }
 
+
+  private async hydrateFromServer(): Promise<void> {
+    if (typeof window === 'undefined') return;
+    try {
+      const response = await fetch(`/api/crm/visitor/${encodeURIComponent(this.activeRecord.visitorId)}/${encodeURIComponent(this.activeRecord.sessionId)}`, { cache:'no-store' });
+      const data = await response.json();
+      if (data?.record) {
+        this.activeRecord = data.record as VisitorCrmRecord;
+      } else if (this.activeRecord.privacyConsentGiven) {
+        await this.persistToServer();
+      }
+      // One-time browser cache migration; server copy is authoritative afterwards.
+      localStorage.removeItem(CRM_STORAGE_KEY);
+    } catch (error) {
+      console.warn('CRM server hydration deferred:', error);
+    }
+  }
+
+  private async persistToServer(): Promise<void> {
+    if (typeof window === 'undefined' || !this.activeRecord.privacyConsentGiven) return;
+    try {
+      const response = await fetch('/api/crm/visitor', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({record:this.activeRecord})
+      });
+      if (!response.ok) throw new Error(`CRM save failed (${response.status})`);
+      localStorage.removeItem(CRM_STORAGE_KEY);
+    } catch (error) {
+      console.warn('CRM record could not be saved to local server:', error);
+    }
+  }
+
   public getActiveRecord(): VisitorCrmRecord {
     return { ...this.activeRecord };
   }
@@ -98,13 +131,7 @@ export class CrmService {
       lastActivity: new Date().toISOString()
     };
 
-    if (this.activeRecord.privacyConsentGiven) {
-      try {
-        localStorage.setItem(CRM_STORAGE_KEY, JSON.stringify(this.activeRecord));
-      } catch {
-        // Fallback
-      }
-    }
+    if (this.activeRecord.privacyConsentGiven) void this.persistToServer();
     return this.getActiveRecord();
   }
 
