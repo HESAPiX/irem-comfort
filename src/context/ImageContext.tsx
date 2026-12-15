@@ -451,6 +451,40 @@ const LOCAL_STORAGE_CRAFTSMANSHIP_KEY = 'irem_comfort_craftsmanship_v1';
 const LOCAL_STORAGE_FAQ_KEY = 'irem_comfort_faq_v1';
 const LOCAL_STORAGE_ABOUT_SLIDES_KEY = 'irem_comfort_about_slides_v1';
 
+// Legacy Trendyol imports could create several products in the same millisecond,
+// giving them identical IDs. Repair duplicate/missing IDs deterministically so
+// each product can be edited, moved, and deleted independently.
+const ensureUniqueCollectionItemIds = (items: CollectionItem[]): CollectionItem[] => {
+  const usedIds = new Set<string>();
+  return items.map((item, index) => {
+    const currentId = String(item?.id ?? '').trim();
+    if (currentId && !usedIds.has(currentId)) {
+      usedIds.add(currentId);
+      return item;
+    }
+
+    const slug = String(item?.modelCode || item?.name || 'product')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 40) || 'product';
+    const baseId = `product-${slug}-${index + 1}`;
+    let nextId = baseId;
+    let suffix = 1;
+    while (usedIds.has(nextId)) nextId = `${baseId}-${suffix++}`;
+    usedIds.add(nextId);
+    return { ...item, id: nextId };
+  });
+};
+
+const createCollectionItemId = (): string => {
+  const uniquePart = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+  return `item-${uniquePart}`;
+};
+
 
 export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [images, setImages] = useState<AppImages>(() => getDefaultImages());
@@ -575,7 +609,7 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (s.fairConfig) setFairConfig(s.fairConfig);
         if (s.contactData) setContactData(({...s.contactData} as any));
         if (s.announcements) setAnnouncements(s.announcements);
-        if (s.collectionItems) setCollectionItems(s.collectionItems);
+        if (s.collectionItems) setCollectionItems(ensureUniqueCollectionItemIds(s.collectionItems));
         if (s.craftsmanshipSteps) setCraftsmanshipSteps(s.craftsmanshipSteps);
         if (s.faqItems) setFaqItems(s.faqItems);
         if (s.aboutSlides) setAboutSlides(s.aboutSlides);
@@ -654,7 +688,13 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             if (s.fairConfig) setFairConfig(s.fairConfig);
             if (s.contactData) setContactData(({...s.contactData} as any));
             if (s.announcements) setAnnouncements(s.announcements.filter((x:any)=>!String(x).toLowerCase().includes('trendyol')));
-            if (s.collectionItems) setCollectionItems(s.collectionItems);
+            if (s.collectionItems) {
+              const normalizedCollectionItems = ensureUniqueCollectionItemIds(s.collectionItems);
+              setCollectionItems(normalizedCollectionItems);
+              if (normalizedCollectionItems.some((item, index) => item.id !== s.collectionItems[index]?.id)) {
+                saveSection('collectionItems', { collectionItems: normalizedCollectionItems });
+              }
+            }
             if (s.craftsmanshipSteps) setCraftsmanshipSteps(s.craftsmanshipSteps);
             if (s.faqItems) setFaqItems(s.faqItems);
             if (s.aboutSlides) setAboutSlides(s.aboutSlides);
@@ -791,7 +831,8 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
 
     setCollectionItems(prev => {
-      const next = prev.map(item => item.id === itemId ? { ...item, [field]: cleanUrl } : item);
+      const normalized = ensureUniqueCollectionItemIds(prev);
+      const next = normalized.map(item => item.id === itemId ? { ...item, [field]: cleanUrl } : item);
       saveSection('collectionItems', { collectionItems: next });
       return next;
     });
@@ -878,7 +919,8 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       itemToSave.secondaryImage = await uploadImageToGithub(itemToSave.secondaryImage, 'products');
     }
     setCollectionItems(prev => {
-      const next = prev.map(item => item.id === itemId ? deepMerge(item, itemToSave) : item);
+      const normalized = ensureUniqueCollectionItemIds(prev);
+      const next = normalized.map(item => item.id === itemId ? deepMerge(item, itemToSave) : item);
       saveSection('collectionItems', { collectionItems: next });
       return next;
     });
@@ -893,10 +935,12 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (itemToSave.secondaryImage && itemToSave.secondaryImage.startsWith('data:image/')) {
       itemToSave.secondaryImage = await uploadImageToGithub(itemToSave.secondaryImage, 'products');
     }
-    const id = `item-${Date.now()}`;
-    const itemWithId: CollectionItem = { ...itemToSave, id };
     setCollectionItems(prev => {
-      const next = [itemWithId, ...prev];
+      const normalized = ensureUniqueCollectionItemIds(prev);
+      let id = createCollectionItemId();
+      while (normalized.some(item => item.id === id)) id = createCollectionItemId();
+      const itemWithId: CollectionItem = { ...itemToSave, id };
+      const next = [itemWithId, ...normalized];
       saveSection('collectionItems', { collectionItems: next });
       return next;
     });
@@ -905,7 +949,8 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const deleteCollectionItem = (itemId: string) => {
     setIsDirty(true);
     setCollectionItems(prev => {
-      const next = prev.filter(item => item.id !== itemId);
+      const normalized = ensureUniqueCollectionItemIds(prev);
+      const next = normalized.filter(item => item.id !== itemId);
       saveSection('collectionItems', { collectionItems: next });
       return next;
     });
@@ -1191,13 +1236,14 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       throw new Error('Geçersiz yedek verisi.');
     }
 
-    const restoredCollectionItems = Array.isArray(backup.collectionItems)
+    const restoredCollectionItemsRaw = Array.isArray(backup.collectionItems)
       ? backup.collectionItems
       : (Array.isArray(backup.products) ? backup.products : null);
 
-    if (!restoredCollectionItems) {
+    if (!restoredCollectionItemsRaw) {
       throw new Error('Yedek dosyasında ürün listesi bulunamadı.');
     }
+    const restoredCollectionItems = ensureUniqueCollectionItemIds(restoredCollectionItemsRaw);
 
     const restoredImages = backup.images && typeof backup.images === 'object' ? backup.images : images;
     const restoredHeroConfig = backup.heroConfig && typeof backup.heroConfig === 'object' ? backup.heroConfig : heroConfig;
@@ -1338,7 +1384,13 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (s.fairConfig) setFairConfig(s.fairConfig);
         if (s.contactData) setContactData(({...s.contactData} as any));
         if (s.announcements) setAnnouncements(s.announcements.filter((x:any)=>!String(x).toLowerCase().includes('trendyol')));
-        if (s.collectionItems) setCollectionItems(s.collectionItems);
+        if (s.collectionItems) {
+          const normalizedCollectionItems = ensureUniqueCollectionItemIds(s.collectionItems);
+          setCollectionItems(normalizedCollectionItems);
+          if (normalizedCollectionItems.some((item, index) => item.id !== s.collectionItems[index]?.id)) {
+            saveSection('collectionItems', { collectionItems: normalizedCollectionItems });
+          }
+        }
         if (s.craftsmanshipSteps) setCraftsmanshipSteps(s.craftsmanshipSteps);
         if (s.faqItems) setFaqItems(s.faqItems);
         if (s.aboutSlides) setAboutSlides(s.aboutSlides);
