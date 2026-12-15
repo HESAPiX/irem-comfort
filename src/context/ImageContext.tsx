@@ -609,7 +609,14 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (s.fairConfig) setFairConfig(s.fairConfig);
         if (s.contactData) setContactData(({...s.contactData} as any));
         if (s.announcements) setAnnouncements(s.announcements);
-        if (s.collectionItems) setCollectionItems(ensureUniqueCollectionItemIds(s.collectionItems));
+        if (s.collectionItems) {
+          const normalizedCollectionItems = ensureUniqueCollectionItemIds(s.collectionItems);
+          setCollectionItems(normalizedCollectionItems);
+          if (normalizedCollectionItems.some((item, index) => item.id !== s.collectionItems[index]?.id)) {
+            s.collectionItems = normalizedCollectionItems;
+            try { localStorage.setItem('ic_admin_draft_settings_v1', JSON.stringify(s)); } catch (e) {}
+          }
+        }
         if (s.craftsmanshipSteps) setCraftsmanshipSteps(s.craftsmanshipSteps);
         if (s.faqItems) setFaqItems(s.faqItems);
         if (s.aboutSlides) setAboutSlides(s.aboutSlides);
@@ -725,7 +732,10 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Save specific section to backend server & local file
   const saveSection = async (sectionName: string, dataObj: Record<string, any>, publish: boolean = false) => {
-    const payload = dataObj[sectionName] !== undefined ? dataObj[sectionName] : dataObj;
+    let payload = dataObj[sectionName] !== undefined ? dataObj[sectionName] : dataObj;
+    if (sectionName === 'collectionItems' && Array.isArray(payload)) {
+      payload = ensureUniqueCollectionItemIds(payload);
+    }
     const updatedAt = Date.now();
     lastUpdatedTimestampRef.current = updatedAt;
 
@@ -920,7 +930,8 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
     setCollectionItems(prev => {
       const normalized = ensureUniqueCollectionItemIds(prev);
-      const next = normalized.map(item => item.id === itemId ? deepMerge(item, itemToSave) : item);
+      const targetIndex = prev.findIndex(item => item.id === itemId);
+      const next = normalized.map((item, index) => index === targetIndex ? deepMerge(item, itemToSave) : item);
       saveSection('collectionItems', { collectionItems: next });
       return next;
     });
@@ -949,8 +960,9 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const deleteCollectionItem = (itemId: string) => {
     setIsDirty(true);
     setCollectionItems(prev => {
+      const targetIndex = prev.findIndex(item => item.id === itemId);
       const normalized = ensureUniqueCollectionItemIds(prev);
-      const next = normalized.filter(item => item.id !== itemId);
+      const next = normalized.filter((_, index) => index !== targetIndex);
       saveSection('collectionItems', { collectionItems: next });
       return next;
     });
