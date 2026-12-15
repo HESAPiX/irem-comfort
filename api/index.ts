@@ -3535,7 +3535,12 @@ app.post("/api/settings", async (req, res) => {
     const newTimestamp = Math.max(incomingTimestamp, (inMemorySettingsCache?._updatedAt || 0) + 1, Date.now());
 
     if (section && section !== 'ALL' && section !== 'all') {
-      if (typeof payload === 'object' && payload !== null && !Array.isArray(payload)) {
+      // Collection/product lists must be replaced as complete arrays.
+      // Deep-merging arrays by index preserves removed tail entries and can
+      // apply one product's edited fields to another product at the same index.
+      if (Array.isArray(payload)) {
+        inMemorySettingsCache[section] = payload;
+      } else if (typeof payload === 'object' && payload !== null) {
         inMemorySettingsCache[section] = deepMerge(inMemorySettingsCache[section] || {}, payload);
       } else {
         inMemorySettingsCache[section] = payload;
