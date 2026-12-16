@@ -913,7 +913,8 @@
       "trendyolUrl": "https://www.trendyol.com/irem-comfort/hakiki-deri-dolgu-topuklu-ortopedik-kadin-terlik-p-1164715557?merchantId=1286942&filterOverPriceListings=false",
       "id": "item-45e3cf27-a190-4c14-a125-ed689e2e039f",
       "collectionGroup": "3660 Taban",
-      "subCollection": "Terlik"
+      "subCollection": "Terlik",
+      "isFeatured": true
     },
     {
       "name": "Hakiki Deri Konfort Taban Rahat Günlük Terlik",
@@ -1007,7 +1008,8 @@
       "trendyolUrl": "https://www.trendyol.com/irem-comfort/hakiki-deri-konfort-taban-rahat-gunluk-terlik-p-1166703964?merchantId=1286942&filterOverPriceListings=false",
       "id": "item-18c9f876-361b-4719-91bf-aa603305ee34",
       "collectionGroup": "2519 Taban",
-      "subCollection": "Terlik"
+      "subCollection": "Terlik",
+      "isFeatured": true
     },
     {
       "name": "Hakiki Deri Kemik Çıkıntılı Konfor Terlik",
@@ -1101,7 +1103,8 @@
       "trendyolUrl": "https://www.trendyol.com/irem-comfort/hakiki-deri-kemik-cikintili-konfor-terlik-p-1168028849?merchantId=1286942&filterOverPriceListings=false",
       "id": "item-67a78a8f-02aa-4541-99ce-78d0e9045aaf",
       "collectionGroup": "2519 Taban",
-      "subCollection": " Terlik"
+      "subCollection": " Terlik",
+      "isFeatured": true
     },
     {
       "name": "Hakiki Deri Rahat Günlük Konfort Terlik",
@@ -1195,7 +1198,8 @@
       "trendyolUrl": "https://www.trendyol.com/irem-comfort/hakiki-deri-rahat-gunluk-konfort-terlik-p-1168127703?merchantId=1286942&filterOverPriceListings=false",
       "id": "item-a161b7ea-9f72-4e35-9ed3-7a4078097ae0",
       "collectionGroup": "500 Taban",
-      "subCollection": "Terlik"
+      "subCollection": "Terlik",
+      "isFeatured": true
     },
     {
       "name": "Hakiki Deri Konfor Sandalet",
@@ -1289,7 +1293,8 @@
       "trendyolUrl": "https://www.trendyol.com/irem-comfort/hakiki-deri-konfor-sandalet-p-1168434741?merchantId=1286942&filterOverPriceListings=false",
       "id": "item-9e8f37cf-d4df-40bc-862b-4683ae83f6c7",
       "collectionGroup": "3643 Taban",
-      "subCollection": "Sandalet"
+      "subCollection": "Sandalet",
+      "isFeatured": true
     },
     {
       "name": "Ortopedik Platform Sandalet | Çapraz Bantlı Ayarlanabilir Rahat Günlük Yazlık Sandalet",
@@ -1404,7 +1409,8 @@
       "trendyolUrl": "https://www.trendyol.com/irem-comfort/ortopedik-platform-sandalet-capraz-bantli-ayarlanabilir-rahat-gunluk-yazlik-sandalet-p-1170929340?merchantId=1286942&filterOverPriceListings=false",
       "id": "item-e3e45ab3-bcc6-4451-a900-e83a55ebfe14",
       "collectionGroup": "2519 Taban",
-      "subCollection": "Sandalet"
+      "subCollection": "Sandalet",
+      "isFeatured": true
     },
     {
       "name": "Hakiki Deri Confort Yüksek Topuklu Sandalet",
@@ -1664,7 +1670,7 @@
       "iconName": "Truck"
     }
   ],
-  "_updatedAt": 1797415495624,
+  "_updatedAt": 1797415522772,
   "faqItems": [
     {
       "q": "Soru 1",
