@@ -45,7 +45,7 @@
     "signatureModelSub": "Yumuşak Dana Derisi Saya • Anatomik Yumuşak Konfor Taban"
   },
   "images": {
-    "heroImage": "/uploads/gallery/_rem_Comfort_Ana_Logo.png",
+    "heroImage": "/uploads/gallery/7_3.jpg",
     "aboutImage": "",
     "craftsmanshipImages": {
       "01": "/uploads/gallery/ChatGPT_Image_4_A_u_2026_15_07_00.png",
@@ -102,7 +102,8 @@
         "image": "/uploads/gallery/5_7.jpg",
         "secondaryImage": "/uploads/gallery/1_8.jpg"
       }
-    }
+    },
+    "homeSecondaryImage": "/uploads/logo/_rem_Comfort_Ana_Logo.png"
   },
   "aboutSlides": [
     {
@@ -821,14 +822,173 @@
   },
   "collectionItems": [
     {
-      "id": "cirt-cirtli-genis-terlik",
-      "name": "İrem Comfort Hakiki Deri Konfor Sandalet",
-      "subtitle": "Taraklı & Hassas Ayaklar İçin Özel Terlik",
+      "id": "ortopedik-sabo-terlik",
+      "name": "İrem Comfort Hakiki Deri Ortopedik Sabo Terlik",
+      "subtitle": "Nefes Alan Gözenekli İş ve Günlük Terliği",
+      "category": "Sabo & Ortopedik Terlik",
+      "tagline": "Sağlık çalışanları ve ayakta çalışan kadınlar için özel konfor",
+      "description": "Uzun saatler ayakta kalan kadınlar için özel olarak geliştirilmiş ortopedik sabo modeli. Lamine hakiki deri saya üzerindeki özel hava delikleri sirkülasyon sağlar. Özel pedli dolgulu tabanı topuk ve bel yükünü hafifletir.",
+      "image": "",
+      "secondaryImage": "",
+      "materials": [
+        "Perfore Hakiki Deri",
+        "Ortopedik Jel Pedli Taban",
+        "Kaymaz Taban Kaplaması"
+      ],
+      "dimensions": "Numara Aralığı: 36 - 41 | Topuk Yüksekliği: 4.5 cm",
+      "leatherGrades": [
+        "Perfore Hava Delikli Deri"
+      ],
+      "colors": [
+        {
+          "name": "Beyaz Medikal",
+          "hex": "#F8F9FA"
+        },
+        {
+          "name": "Gece Siyahı",
+          "hex": "#111111"
+        },
+        {
+          "name": "Lacivert",
+          "hex": "#0A2D6F"
+        }
+      ],
+      "features": [
+        "Topuk dikeni ve nasır önleyici ortopedik iç taban",
+        "Sürekli havalandırma sağlayan perfore saya",
+        "Islak ve kuru zeminlerde kaymayan taban",
+        "Kolay temizlenebilir leke tutmaz hakiki deri"
+      ],
+      "isFeatured": true
+    },
+    {
+      "id": "capraz-bant-sandalet",
+      "name": "İrem Comfort Çapraz Bantlı Hakiki Deri Sandalet",
+      "subtitle": "Zarif & Şık Yazlık Bayan Sandalet",
       "category": "Bayan Comfort Sandalet",
+      "tagline": "Yazın sıcak günlerinde hem şıklık hem anatomik konfor",
+      "description": "Yumuşacık çapraz deri bantları ve bilekten cırtlı/tokalı kilit mekanizması ile ayağı güvenle sarar. Ayak tabanının doğal yapısını destekleyen hafif esnek tabanı sayesinde uzun yürüyüşlerde yorgunluk hissettirmez.",
+      "image": "",
+      "secondaryImage": "",
+      "materials": [
+        "Süper Yumuşak Dana Derisi",
+        "Anatomik Esnek Taban",
+        "Deri Kaplı Soft Tabanlık"
+      ],
+      "dimensions": "Numara Aralığı: 36 - 40 | Taban Yüksekliği: 3 cm",
+      "leatherGrades": [
+        "Nappa Yumuşak Deri"
+      ],
+      "colors": [
+        {
+          "name": "Konyak Taba",
+          "hex": "#9E5B2B"
+        },
+        {
+          "name": "Gece Siyahı",
+          "hex": "#111111"
+        },
+        {
+          "name": "Kum Beji",
+          "hex": "#E2D3C1"
+        }
+      ],
+      "features": [
+        "Bileği rahatsız etmeyen özel yumuşatılmış deri bantlar",
+        "Sürtünmeyi ve vurmayı önleyen kesintisiz dikiş yapısı",
+        "Esnek ve hafif ergonomik yazlık taban",
+        "Şok emici topuk dolgusu"
+      ],
+      "isFeatured": true
+    },
+    {
+      "id": "mantar-taban-comfort-terlik",
+      "name": "İrem Comfort Doğal Mantar Taban Hakiki Deri Terlik",
+      "subtitle": "Hakiki Süet Astar Kaplamalı Anatomik Terlik",
+      "category": "Mantar Taban Terlik",
+      "tagline": "Doğal mantar esnekliği ve süet dokusunun eşsiz uyumu",
+      "description": "Doğal mantar ve kauçuk karışımı özel tabanlık, giyildikçe ayağınızın formunu alarak kişiselleştirilmiş bir konfor sunar. Üst saya hakiki deriden üretilmiş olup iç tabanlığı hakiki süet deri ile kaplanmıştır.",
+      "image": "",
+      "secondaryImage": "",
+      "materials": [
+        "Hakiki Deri Saya",
+        "Doğal Mantar-Lateks Taban",
+        "Hakiki Süet İç Astar"
+      ],
+      "dimensions": "Numara Aralığı: 36 - 41 | Taban Yüksekliği: 2.5 cm",
+      "leatherGrades": [
+        "Hakiki Deri & Süet Astar"
+      ],
+      "colors": [
+        {
+          "name": "Toprak Taba",
+          "hex": "#8B5A2B"
+        },
+        {
+          "name": "Zeytin Yeşili",
+          "hex": "#556B2F"
+        },
+        {
+          "name": "Mat Siyah",
+          "hex": "#2B2B2B"
+        }
+      ],
+      "features": [
+        "Ayağın şeklini alan doğal mantar taban çekirdeği",
+        "Nem emici hakiki süet deri iç kaplama",
+        "Kaymayı önleyen alt kauçuk EVA taban",
+        "Ayarlanabilir kemer tokası"
+      ],
+      "isFeatured": true
+    },
+    {
+      "id": "dolgu-topuk-sandalet",
+      "name": "İrem Comfort Dolgu Topuk Hakiki Deri Sandalet",
+      "subtitle": "Ortopedik Dolgu Tabanlı Şık Sandalet",
+      "category": "Bayan Comfort Sandalet",
+      "tagline": "Yükseklik ve zarafet arayanlar için dengeli dolgu taban",
+      "description": "Ayağı yormayan ideal eğime sahip dolgu topuklu özel tasarım. Ön bantlarındaki yumuşatılmış deri kaplama parmak sürtünmelerini engeller. Hem günlük elbiselerle hem şık kombinlerle rahatça kullanılabilir.",
+      "image": "",
+      "secondaryImage": "",
+      "materials": [
+        "Hakiki Deri Saya",
+        "Hafif Poliüretan Dolgu Taban",
+        "Soft Pedli Tabanlık"
+      ],
+      "dimensions": "Numara Aralığı: 36 - 40 | Topuk Yüksekliği: 6 cm (Ön Platform: 2 cm)",
+      "leatherGrades": [
+        "Nappa & Anilin Deri"
+      ],
+      "colors": [
+        {
+          "name": "Asil Siyah",
+          "hex": "#111111"
+        },
+        {
+          "name": "Altın Vizon",
+          "hex": "#C5A059"
+        },
+        {
+          "name": "Sütlü Kahve",
+          "hex": "#8C6D58"
+        }
+      ],
+      "features": [
+        "Ağırlığı öne bindirmeyen dengeli dolgu kalıbı",
+        "Yumuşak sünger destekli deri iç taban",
+        "Bileği sağlam kavrayan esnek tokalı bant",
+        "Sarsıntı önleyici hafif poliüretan gövde"
+      ]
+    },
+    {
+      "id": "cirt-cirtli-genis-terlik",
+      "name": "İrem Comfort Cırt Cırtlı Genişletilebilir Comfort Terlik",
+      "subtitle": "Taraklı & Hassas Ayaklar İçin Özel Terlik",
+      "category": "Bayan Comfort Terlik",
       "tagline": "Ödemli veya taraklı ayaklar için kolayca genişleyen hakiki deri",
-      "description": "İrem Comfort Kadın Dolgu Topuk Sandalet – Ayarlanabilir Bantlı Günlük Konfor\nŞıklığı ve konforu bir araya getiren İrem Comfort kadın dolgu topuk sandalet, zarif örgü bant tasarımı ve modern görünümüyle yaz kombinlerinin vazgeçilmez parçası olmaya adaydır. Günlük kullanıma uygun yapısı sayesinde hem şehir yaşamında hem de tatilde rahatlıkla tercih edebilirsiniz.\n\nAyarlanabilir arka bant ayağınıza güvenli ve rahat bir uyum sağlarken, hafif dolgu topuk tabanı yürüyüş sırasında konfor hissini destekler. Ön bölümde yer alan örgü bant tasarımı ayağı estetik bir şekilde sararak hem şık hem de rahat bir kullanım sunar.\n\nÜrün Özellikleri\nŞık örgü bant tasarımı\nAyarlanabilir arka bant\nHafif dolgu topuk taban\nYumuşak ve konforlu iç taban\nKaymayı azaltmaya yardımcı taban yapısı\nGünlük kullanıma uygun\nAçık burun tasarımı\nNefes almayı destekleyen yapı\nKaliteli işçilik\nModern ve zarif görünüm\nNeden Bu Model?\nAyarlanabilir bant sayesinde ayağınıza kolayca uyum sağlar.\nDolgu topuk tasarımı şıklık sunarken gün boyu rahat kullanım sağlar.\nÖrgü bant yapısı ayağı estetik şekilde kavrar.\nHafif tabanı sayesinde yürüyüş sırasında konfor sunar.\nGünlük kullanım, ofis ve özel gün kombinleriyle uyum sağlar.\nZamansız tasarımı sayesinde uzun yıllar keyifle kullanılabilir.\nKullanım Alanları\nGünlük kullanım\nOfis\nŞehir yaşamı\nTatil\nYaz ayları\nÖzel davetler\nBakım Önerileri\nNemli ve yumuşak bir bez ile temizleyiniz.\nKimyasal temizleyiciler kullanmayınız.\nDoğrudan güneş ışığında uzun süre bırakmayınız.\nKuru ve havadar bir ortamda muhafaza ediniz.\nNumara Bilgisi\nÜrün standart kalıptadır. Günlük kullandığınız ayakkabı numarasını tercih etmeniz önerilir.\n\nİrem Comfort\nİrem Comfort olarak her modelimizi kalite, konfor ve zarafeti bir araya getirerek tasarlıyoruz. Modern çizgilere sahip sandalet koleksiyonumuz, gün boyu rahat kullanım sunarken şıklığınızdan ödün vermemeniz için özenle üretilmektedir.\n\n",
-      "image": "/uploads/gallery/3.jpg",
-      "secondaryImage": "/uploads/gallery/2_1.jpg",
+      "description": "Ayağında tarak, ödem veya hassasiyet bulunan kadınlar için özel olarak tasarlanmıştır. Geniş cırt bantları sayesinde ayağın şişliğine göre milimetrik olarak ayarlanabilir. İçi ekstra yumuşak jel dolguludur.",
+      "image": "",
+      "secondaryImage": "",
       "materials": [
         "Geniş Esnek Hakiki Deri",
         "Jel Dolgulu Anatomik Taban",
@@ -840,19 +1000,16 @@
       ],
       "colors": [
         {
-          "name": "Siyah",
-          "hex": "#1C1C1C",
-          "image": "/uploads/gallery/1.jpg"
+          "name": "Bordo Gül",
+          "hex": "#800020"
         },
         {
-          "name": "Bej ",
-          "hex": "#D2B48C",
-          "image": "/uploads/gallery/1_1.jpg"
+          "name": "Klasik Siyah",
+          "hex": "#1C1C1C"
         },
         {
-          "name": "Taba",
-          "hex": "#8B5A2B",
-          "image": "/uploads/gallery/1_2.jpg"
+          "name": "Bej Bronz",
+          "hex": "#D2B48C"
         }
       ],
       "features": [
@@ -943,7 +1100,7 @@
       "iconName": "Truck"
     }
   ],
-  "_updatedAt": 1795687097709,
+  "_updatedAt": 1797415038301,
   "faqItems": [
     {
       "q": "Soru 1",
