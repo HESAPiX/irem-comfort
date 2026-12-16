@@ -3110,9 +3110,11 @@ async function saveCatalogArchive(catalogs: any[], message: string): Promise<{su
     branch
   );
   if (!result.success) return { success:false, error: result.error };
-  const vercelResult = await triggerVercelDeployHook(result.commitSha);
-  if (!vercelResult.triggered) return { success:false, commitSha:result.commitSha, error:vercelResult.error };
-  return { success:true, commitSha:result.commitSha, vercelDeployTriggered:true };
+
+  // Catalog metadata is read dynamically from GitHub by the API. It does not require
+  // a Vercel rebuild/deploy hook after every save. A missing hook must never turn a
+  // successful GitHub catalog write into a failed admin operation.
+  return { success:true, commitSha:result.commitSha, vercelDeployTriggered:false };
 }
 
 async function normalizeCatalogAssetUrls(catalogs: any[]): Promise<any[]> {
