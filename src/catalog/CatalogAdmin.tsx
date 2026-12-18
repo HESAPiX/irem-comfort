@@ -37,7 +37,7 @@ export function CatalogAdminNew({ embedded=false, onCancel, onSaved }:{embedded?
   const selectLibraryPdf=async(item:any)=>{
     setBusy(true); setError(''); setStatus('PDF Kütüphanesinden PDF hazırlanıyor…');
     try{
-      const r=await fetch(item.rawUrl,{cache:'no-store'});
+      const r=await fetch(item.rawUrl,{cache:'no-store',headers:{Authorization:`Bearer ${getCatalogAdminToken()}`}});
       if(!r.ok) throw new Error(`PDF alınamadı (HTTP ${r.status}).`);
       const blob=await r.blob();
       setFile(new File([blob],item.filename,{type:'application/pdf'}));
@@ -57,11 +57,11 @@ export function CatalogAdminNew({ embedded=false, onCancel, onSaved }:{embedded?
       const t=await extractText(file);
       setStatus('3/4 · Koleksiyon ve içindekiler analiz ediliyor…');
       const structure=detectStructure(t.pageTexts,r.count);
-      const c:Catalog={id,pdfLibraryId:selectedPdf?.id,pdfUrl:selectedPdf?.rawUrl,title:title||file.name.replace(/\.pdf$/i,''),year,season,description,tags:tags.split(',').map(x=>x.trim()).filter(Boolean),cover,pdf:r.data,pages:r.count,collections:structure.collections,contents:structure.contents,pageTexts:t.pageTexts,createdAt:Date.now(),published:false};
+      const c:Catalog={id,pdfLibraryId:selectedPdf?.id,pdfUrl:selectedPdf?.rawUrl,title:title||file.name.replace(/\.pdf$/i,''),year,season,description,tags:tags.split(',').map(x=>x.trim()).filter(Boolean),cover:cover||r.pages[0],pdf:r.data,pages:r.count,collections:structure.collections,contents:structure.contents,pageTexts:t.pageTexts,createdAt:Date.now(),published:false};
       setDraft(c);setAnalysis(structure.analysis);setStatus('4/4 · Analiz tamamlandı. Yayınlamadan önce sonuçları kontrol edin.');
     }catch(e:any){setError(e?.message||'PDF analiz edilemedi.')}finally{setBusy(false)}
   };
-  const saveAnalyzed=async()=>{if(!draft)return;setBusy(true);setError('');setStatus('Katalog GitHub kalıcı alanına yükleniyor…');try{await saveCatalog(draft);setStatus('Katalog başarıyla kaydedildi. Şimdi koleksiyonları tek tek düzenleyebilirsiniz.');onSaved?.(draft.id)}catch(e:any){setError(e?.message||'Katalog kalıcı olarak kaydedilemedi.')}finally{setBusy(false)}};
+  const saveAnalyzed=async()=>{if(!draft)return;setBusy(true);setError('');setStatus('Katalog yerel sunucuya kaydediliyor…');try{await saveCatalog(draft);setStatus('Katalog başarıyla kaydedildi. Şimdi koleksiyonları tek tek düzenleyebilirsiniz.');onSaved?.(draft.id)}catch(e:any){setError(e?.message||'Katalog kalıcı olarak kaydedilemedi.')}finally{setBusy(false)}};
   const body=<div className="panel catalog-create-panel">
     <div className="catalog-create-intro"><div><div className="eyebrow">YENİ KATALOG</div><h2 className="serif">Kataloğu sisteme al</h2><p>PDF'yi yükle. Sistem sayfaları, metinleri, koleksiyon başlıklarını ve içindekileri analiz etsin. Sonuçları kontrol ettikten sonra kaydet.</p></div><div className="analysis-badge"><FileSearch size={17}/><span>Akıllı PDF Analizi</span></div></div>
     <div className="form-grid"><div className="field"><label>Katalog adı</label><input value={title} onChange={e=>setTitle(e.target.value)} placeholder="2026 / 2027 Yeni Sezon"/></div><div className="field"><label>Yıl</label><input value={year} onChange={e=>setYear(e.target.value)}/></div><div className="field"><label>Sezon</label><input value={season} onChange={e=>setSeason(e.target.value)}/></div><div className="field"><label>Etiketler</label><input value={tags} onChange={e=>setTags(e.target.value)} placeholder="Kadın, Comfort, Sabo"/></div><div className="field full"><label>Kapak görseli <span className="field-hint">İsteğe bağlı</span></label><input type="file" accept="image/*" onChange={e=>selectCover(e.target.files?.[0])}/></div><div className="field full"><label>Açıklama</label><textarea rows={3} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Katalog hakkında kısa açıklama…"/></div><div className="field full"><label>PDF katalog <span className="field-hint">PDF Kütüphanesinden seç</span></label>
