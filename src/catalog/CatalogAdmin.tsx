@@ -57,7 +57,7 @@ export function CatalogAdminNew({ embedded=false, onCancel, onSaved }:{embedded?
       const t=await extractText(file);
       setStatus('3/4 · Koleksiyon ve içindekiler analiz ediliyor…');
       const structure=detectStructure(t.pageTexts,r.count);
-      const c:Catalog={id,pdfLibraryId:selectedPdf?.id,pdfUrl:selectedPdf?.rawUrl,title:title||file.name.replace(/\.pdf$/i,''),year,season,description,tags:tags.split(',').map(x=>x.trim()).filter(Boolean),cover,pdf:r.data,pages:r.count,collections:structure.collections,contents:structure.contents,pageTexts:t.pageTexts,createdAt:Date.now(),published:false};
+      const c:Catalog={id,pdfLibraryId:selectedPdf?.id,pdfUrl:selectedPdf?.rawUrl,title:title||file.name.replace(/\.pdf$/i,''),year,season,description,tags:tags.split(',').map(x=>x.trim()).filter(Boolean),cover:cover||r.pages[0],pdf:r.data,pages:r.count,collections:structure.collections,contents:structure.contents,pageTexts:t.pageTexts,createdAt:Date.now(),published:false};
       setDraft(c);setAnalysis(structure.analysis);setStatus('4/4 · Analiz tamamlandı. Yayınlamadan önce sonuçları kontrol edin.');
     }catch(e:any){setError(e?.message||'PDF analiz edilemedi.')}finally{setBusy(false)}
   };
