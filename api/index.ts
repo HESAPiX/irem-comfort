@@ -1,12 +1,13 @@
 import express from "express";
 import localCatalogRouter from "./local-catalog";
+import { localStorageRouter } from "./local-storage";
 import nodemailer from "nodemailer";
 import fs from "fs";
 import path from "path";
 import { Readable } from "stream";
 import { createSign, createHmac, timingSafeEqual } from "crypto";
 
-// Self-contained deepMerge utility for serverless environment
+// Self-contained deepMerge utility for self-hosted Express environment
 function deepMerge<T extends Record<string, any>>(
   target: T,
   source: Partial<T> | Record<string, any>
@@ -75,7 +76,8 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
-// Catalog PDFs and metadata are stored on the application server, not GitHub/Vercel.
+// All mutable website data and media are persisted on the self-hosted server.
+app.use(localStorageRouter());
 app.use(localCatalogRouter((req) => Boolean(getAdminSessionFromRequest(req))));
 
 // Memory store for contact leads & Email configuration
@@ -203,7 +205,7 @@ if (sessionCleanupTimer && typeof sessionCleanupTimer.unref === 'function') {
 
 let customAdminPassword = "";
 
-// Stateless admin session signing: survives Vercel serverless instance changes.
+// Stateless admin session signing: is signed for the self-hosted Express server.
 const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD || "irem-comfort-admin-session-secret";
 function signAdminToken(username: string, createdAt: number) {
   const payload = Buffer.from(JSON.stringify({ u: username, iat: createdAt, exp: createdAt + ADMIN_SESSION_TIMEOUT }), "utf8").toString("base64url");
@@ -2138,73 +2140,13 @@ function loadSettingsFromFile(): any {
 }
 
 // Canonical settings fetch directly from GitHub repository (Single Source of Truth)
-async function loadCanonicalSettingsFromGithub(customToken?: string, customRepo?: string, customBranch?: string): Promise<boolean> {
-  const { token, repo, branch } = await getGithubAuth(customToken, customRepo, customBranch);
-
-  if (!token || !repo) {
-    console.warn("No GitHub token/repo for canonical load. Using bundled static file fallback.");
-    if (!inMemorySettingsCache || Object.keys(inMemorySettingsCache).length === 0) {
-      inMemorySettingsCache = loadSettingsFromFile();
-      lastSettingsSource = 'Bundled Fallback';
-    }
-    return false;
-  }
-
-  try {
-    const res = await fetch(`https://api.github.com/repos/${repo}/contents/public/site_settings.json?ref=${branch}`, {
-      headers: {
-        "Authorization": `Bearer ${token}`,
-        "User-Agent": "IremComfortApp",
-        "Cache-Control": "no-cache"
-      }
-    });
-
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.content) {
-        const fileContent = Buffer.from(data.content, "base64").toString("utf-8");
-        const parsed = JSON.parse(fileContent);
-        if (parsed && typeof parsed === 'object') {
-          const localMemoryTimestamp = inMemorySettingsCache?._updatedAt || 0;
-          const localFile = loadSettingsFromFile();
-          const localFileTimestamp = localFile?._updatedAt || 0;
-          const maxLocalTimestamp = Math.max(localMemoryTimestamp, localFileTimestamp);
-          const ghTimestamp = parsed._updatedAt || 0;
-
-          if (maxLocalTimestamp > ghTimestamp && maxLocalTimestamp > 0) {
-            // Local state has newer changes! Merge GitHub base with newer local draft
-            const activeLocal = (inMemorySettingsCache && Object.keys(inMemorySettingsCache).length > 0)
-              ? inMemorySettingsCache
-              : localFile;
-            inMemorySettingsCache = deepMerge(parsed, activeLocal);
-            inMemorySettingsCache._updatedAt = maxLocalTimestamp;
-          } else {
-            inMemorySettingsCache = parsed;
-            if (!inMemorySettingsCache._updatedAt) {
-              inMemorySettingsCache._updatedAt = Date.now();
-            }
-          }
-
-          lastSettingsSource = 'GitHub';
-          lastSettingsCommitSha = data.sha || '';
-          persistenceStatus = 'SYNCHRONIZED';
-          githubHeroImageVerified = inMemorySettingsCache?.images?.heroImage || '';
-          generateSitemapAndRobots(inMemorySettingsCache);
-          console.log("✓ Successfully loaded canonical site_settings.json from GitHub repository!");
-          return true;
-        }
-      }
-    } else {
-      console.warn(`Failed to fetch canonical site_settings.json from GitHub (HTTP ${res.status}).`);
-    }
-  } catch (err) {
-    console.warn("Error fetching canonical site_settings.json from GitHub:", err);
-  }
-
+async function loadCanonicalSettingsFromGithub(): Promise<boolean> {
+  // Runtime settings are loaded from the self-hosted local storage router.
+  // Never fetch mutable application data from GitHub.
   if (!inMemorySettingsCache || Object.keys(inMemorySettingsCache).length === 0) {
     inMemorySettingsCache = loadSettingsFromFile();
-    lastSettingsSource = 'Bundled Fallback';
   }
+  lastSettingsSource = 'Local Server';
   return false;
 }
 
@@ -2227,13 +2169,7 @@ try {
   console.warn("Initial settings load warning:", bootErr);
 }
 
-try {
-  loadCanonicalSettingsFromGithub().catch(err => {
-    console.warn("Startup canonical settings fetch warning:", err);
-  });
-} catch (ghErr) {
-  console.warn("Startup GitHub fetch invocation error:", ghErr);
-}
+// No GitHub/Vercel startup synchronization. Runtime data belongs to the local server.
 
 function saveDraftSettings(updatedSettings: any) {
   try {

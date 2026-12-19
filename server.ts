@@ -26,8 +26,6 @@ async function startServer() {
   });
 }
 
-if (!process.env.VERCEL && !process.env.VERCEL_ENV) {
-  startServer();
-}
+startServer();
 
 export default app;
