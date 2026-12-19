@@ -186,11 +186,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
 
-  // Session is intentionally kept only in React memory.
-  // AdminPage unmounts when the user leaves /admin, so returning to the admin
-  // page always requires the password again. We do NOT run periodic verification
-  // here because Vercel serverless instances can be different between requests;
-  // that old heartbeat could incorrectly log an active admin out.
+  // Admin session state is held in memory and checked by the self-hosted API.
 
   // Admin Panel Tabs
   const [activeTab, setActiveTab] = useState<'overview' | 'appointments' | 'fair' | 'general' | 'collection' | 'craftsmanship' | 'faq' | 'contact' | 'page_builder' | 'presets' | 'leads' | 'crm' | 'testimonials' | 'newsletter' | 'email' | 'system' | 'media' | 'deployment_exp' | 'seo' | 'appearance' | 'analytics' | 'security' | 'ai_arch' | 'live_monitor' | 'backup' | 'ai_training' | 'infrastructure' | 'conv_logs' | 'site_home' | 'site_brand' | 'site_workshop' | 'site_wholesale' | 'site_contact' | 'trendyol_import'>('overview');
@@ -224,7 +220,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
       case 'newsletter': return 'Haber Bülteni & Şablonlar';
       case 'faq': return 'Sıkça Sorulan Sorular';
       case 'contact': return 'İletişim & Duyuru Bandı';
-      case 'system': return 'Deploy & GitHub Yayınlama';
+      case 'system': return 'Sunucu Yönetimi';
       case 'email': return 'E-Posta & SMTP Ayarları';
       case 'seo': return 'SEO, Robots & Sitemap';
       case 'analytics': return 'Analiz & Performans';
@@ -237,209 +233,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
       case 'infrastructure': return 'Enterprise Altyapı';
       case 'conv_logs': return 'Sohbet Günlükleri & AI Beta';
       default: return 'Yönetim Paneli';
-    }
-  };
-
-  const [githubRepoInput, setGithubRepoInput] = useState<string>(() => { const savedRepo = systemConfig.githubRepo || localStorage.getItem('irem_github_repo') || 'HESAPiX/irem-comfort'; return savedRepo === 'kadirkarga25-rgb/irem-comfort' ? 'HESAPiX/irem-comfort' : savedRepo; });
-  const [githubBranchInput, setGithubBranchInput] = useState<string>(() => systemConfig.githubBranch || localStorage.getItem('irem_github_branch') || 'main');
-  const [githubTokenInput, setGithubTokenInput] = useState<string>('');
-  const [isTestingGithub, setIsTestingGithub] = useState(false);
-  const [githubTestResult, setGithubTestResult] = useState<{ success: boolean; message: string; details?: string[] } | null>(null);
-
-  const [persistenceDiagnostics, setPersistenceDiagnostics] = useState<{
-    source: string;
-    lastCommitSha: string;
-    lastPublishedAt: string;
-    currentHeroImage: string;
-    githubHeroImage: string;
-    status: string;
-    lastError: string | null;
-    repo: string;
-    branch: string;
-  } | null>(null);
-
-  const [isPublishingDirect, setIsPublishingDirect] = useState(false);
-
-  const fetchDiagnostics = async () => {
-    try {
-      const res = await fetch('/api/settings/diagnostics');
-      const data = await res.json();
-      if (data?.success && data?.diagnostics) {
-        setPersistenceDiagnostics(data.diagnostics);
-      }
-    } catch (e) {}
-  };
-
-  useEffect(() => {
-    fetchDiagnostics();
-    const interval = setInterval(fetchDiagnostics, 4000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const handlePublishSettingsDirect = async () => {
-    setIsPublishingDirect(true);
-    try {
-      const freshStatePayload = getCurrentAdminState({
-        githubRepo: githubRepoInput,
-        githubBranch: githubBranchInput,
-        emailConfig,
-        newsletterSubject,
-        newsletterBadge,
-        newsletterTitle,
-        newsletterSubtitle,
-        newsletterBody,
-        newsletterCtaText,
-        newsletterCtaUrl,
-        newsletterBanner,
-        newsletterOfferBox
-      });
-
-      const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 45000);
-      const res = await fetch('/api/publish-settings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          repo: githubRepoInput || localStorage.getItem('irem_github_repo') || 'HESAPiX/irem-comfort',
-          branch: githubBranchInput || localStorage.getItem('irem_github_branch') || 'main',
-          settings: freshStatePayload,
-          commitMessage: 'Admin: Site değişiklikleri yayınlandı'
-        })
-      }).finally(() => window.clearTimeout(timeout));
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.publishSuccess) {
-        setIsDirty(false);
-        showToast(data.vercelDeployTriggered ? "✓ GitHub kaydı doğrulandı ve Vercel Production yayını başlatıldı!" : "✓ GitHub kaydı tamamlandı.");
-        if (data.settings) {
-          try {
-            localStorage.setItem('ic_admin_draft_settings_v1', JSON.stringify(data.settings));
-          } catch (e) {}
-        }
-        if (data.diagnostics) {
-          setPersistenceDiagnostics(data.diagnostics);
-        }
-      } else {
-        showToast("❌ Yayınlama hatası: " + (data.error || "Bilinmeyen hata"));
-      }
-    } catch (err: any) {
-      showToast("❌ Yayınlama isteği iletilemedi.");
-    } finally {
-      setIsPublishingDirect(false);
-    }
-  };
-
-  const [commitMessageInput, setCommitMessageInput] = useState<string>('Site ayarları ve görseller güncellendi');
-  const [isDeployingInAdmin, setIsDeployingInAdmin] = useState(false);
-  const [deployResult, setDeployResult] = useState<{ success?: boolean; message?: string; logs?: string[]; durationString?: string } | null>(null);
-  const [deployProgress, setDeployProgress] = useState<any>(null);
-
-  const handleSaveGithubSettings = () => {
-    localStorage.setItem('irem_github_repo', githubRepoInput);
-    localStorage.setItem('irem_github_branch', githubBranchInput);
-    localStorage.removeItem('irem_github_token');
-    updateSystemConfig({
-      githubRepo: githubRepoInput,
-      githubBranch: githubBranchInput
-    });
-    showToast('GitHub ayarları başarıyla kaydedildi.');
-  };
-
-  const handleTestGithubConnection = async () => {
-    setIsTestingGithub(true);
-    setGithubTestResult(null);
-    try {
-      const res = await fetch('/api/github-test', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          githubRepo: githubRepoInput,
-          githubBranch: githubBranchInput
-        })
-      });
-      const data = await res.json();
-      if (data.success) {
-        setGithubTestResult({
-          success: true,
-          message: data.message || '🟢 GitHub bağlantısı başarılı.',
-          details: data.details || [
-            '✓ Repository bulundu.',
-            '✓ Yazma izni var.',
-            '✓ Branch bulundu.'
-          ]
-        });
-      } else {
-        setGithubTestResult({
-          success: false,
-          message: '🔴 GitHub bağlantısı başarısız.',
-          details: [data.error || 'GitHub bağlantı testi başarısız oldu.']
-        });
-      }
-    } catch (err) {
-      setGithubTestResult({
-        success: false,
-        message: '🔴 GitHub bağlantısı başarısız.',
-        details: ['GitHub API servisine erişilemedi.']
-      });
-    } finally {
-      setIsTestingGithub(false);
-    }
-  };
-
-  const [isSyncingGithub, setIsSyncingGithub] = useState<boolean>(false);
-
-  const syncAllMediaToGithub = async (quiet: boolean = false) => {
-    setIsSyncingGithub(true);
-    try {
-      const freshStatePayload = getCurrentAdminState({
-        githubRepo: githubRepoInput,
-        githubBranch: githubBranchInput,
-        emailConfig,
-        newsletterSubject,
-        newsletterBadge,
-        newsletterTitle,
-        newsletterSubtitle,
-        newsletterBody,
-        newsletterCtaText,
-        newsletterCtaUrl,
-        newsletterBanner,
-        newsletterOfferBox
-      });
-
-      const res = await fetch('/api/sync-github', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          repo: githubRepoInput || localStorage.getItem('irem_github_repo'),
-          branch: githubBranchInput || localStorage.getItem('irem_github_branch'),
-          commitMessage: 'Admin: Görseller ve ayarlar GitHub deposuna aktarıldı',
-          settings: freshStatePayload
-        })
-      });
-      const data = await res.json();
-      if (data.success) {
-        setIsDirty(false);
-        if (data.settings) {
-          try {
-            localStorage.setItem('ic_admin_draft_settings_v1', JSON.stringify(data.settings));
-          } catch (e) {}
-        }
-        if (data.diagnostics) {
-          setPersistenceDiagnostics(data.diagnostics);
-        }
-        if (!quiet) {
-          showToast(data.vercelDeployTriggered ? '✓ GitHub kaydı tamamlandı ve Vercel Production yayını başlatıldı!' : '✓ GitHub kaydı tamamlandı.');
-        }
-      } else if (!quiet) {
-        showToast('❌ Yayınlama hatası: ' + (data.error || 'Bilinmeyen hata'));
-      }
-    } catch (err) {
-      console.error("Failed to sync media to GitHub:", err);
-      if (!quiet) {
-        showToast('❌ GitHub ile bağlantı kurulamadı.');
-      }
-    } finally {
-      setIsSyncingGithub(false);
     }
   };
 
@@ -1403,13 +1196,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
           {isDirty && (
             <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping" title="Kaydedilmemiş değişiklikler var" />
           )}
-          <button
-            onClick={() => syncAllMediaToGithub(false)}
-            disabled={isSyncingGithub}
-            className="p-2 bg-amber-400 text-slate-950 font-bold rounded-lg text-xs cursor-pointer"
-          >
-            <RefreshCw className={`w-4 h-4 ${isSyncingGithub ? 'animate-spin' : ''}`} />
-          </button>
         </div>
       </div>
 
@@ -1655,15 +1441,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
               <span>{isSavingAll ? 'Kaydediliyor...' : 'Kaydet'}</span>
             </button>
 
-            <button
-              onClick={() => syncAllMediaToGithub(false)}
-              disabled={isSyncingGithub}
-              className="px-4 py-2 rounded-xl bg-[#062050] hover:bg-[#0A2D6F] text-amber-300 font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-sm disabled:opacity-50 border border-amber-400/30"
-              title="Kaydedilmiş son durumu canlı production siteye (GitHub) gönderir"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isSyncingGithub ? 'animate-spin' : ''}`} />
-              <span>{isSyncingGithub ? 'Yayınlanıyor...' : 'Yayınla (Live Production)'}</span>
-            </button>
 
             <button
               onClick={() => handleSiteExit(onReturnToSite)}
@@ -4145,7 +3922,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
         {/* Tab: SEO & SITEMAP */}
         {activeTab === 'seo' && <SeoAdminTab />}
 
-        {/* Tab 10: SYSTEM & GITHUB DEPLOY */}
+        {/* Sunucu yönetimi */}
         {activeTab === 'system' && (
           <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3">
             <div className="flex items-center gap-3">
