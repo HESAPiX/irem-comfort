@@ -15,6 +15,7 @@ export function localStorageRouter() {
   const settingsFile = path.join(root, "site-settings.json");
   const newsletterFile = path.join(root, "newsletter-subscribers.json");
   const mediaMetaFile = path.join(root, "media-library.json");
+  const privateCatalogFile = path.join(root, "private-catalog-groups.json");
 
   const ensure = (dir: string) => fs.mkdirSync(dir, { recursive: true });
   const readJson = (file: string, fallback: any) => {
@@ -144,6 +145,38 @@ export function localStorageRouter() {
       writeJson(newsletterFile, next);
       return res.json({ success: true, deleted: rows.length - next.length });
     } catch (error: any) { return res.status(500).json({ success: false, error: error.message || "Abone silinemedi." }); }
+  });
+
+  router.get("/api/settings/diagnostics", (_req, res) => {
+    try { const settings = readJson(settingsFile, {}); return res.json({ success: true, source: "local-server", storage: "local-server", updatedAt: settings?._updatedAt || null, githubConnected: false, vercelConnected: false }); }
+    catch (error: any) { return res.status(500).json({ success: false, error: error.message || "Sunucu tanı bilgisi okunamadı." }); }
+  });
+
+  // Private catalog group metadata is persisted on the same private server disk.
+  router.get("/api/private-catalogs", (_req, res) => {
+    try { return res.json({ success: true, groups: readJson(privateCatalogFile, []) }); }
+    catch (error: any) { return res.status(500).json({ success: false, error: error.message || "Gizli katalog grupları okunamadı." }); }
+  });
+  router.post("/api/private-catalogs", (req, res) => {
+    try {
+      const body = req.body || {};
+      const rows = readJson(privateCatalogFile, []);
+      const id = String(body.id || crypto.randomUUID());
+      const safe = { ...body, id, updatedAt: new Date().toISOString() };
+      delete (safe as any).githubRepo; delete (safe as any).githubPath;
+      const index = rows.findIndex((x: any) => x.id === id);
+      if (index >= 0) rows[index] = { ...rows[index], ...safe }; else rows.unshift(safe);
+      writeJson(privateCatalogFile, rows);
+      return res.json({ success: true, group: safe, groups: rows });
+    } catch (error: any) { return res.status(500).json({ success: false, error: error.message || "Gizli katalog grubu sunucuya kaydedilemedi." }); }
+  });
+  router.delete("/api/private-catalogs/:id", (req, res) => {
+    try {
+      const rows = readJson(privateCatalogFile, []);
+      const next = rows.filter((x: any) => x.id !== req.params.id);
+      writeJson(privateCatalogFile, next);
+      return res.json({ success: true, groups: next });
+    } catch (error: any) { return res.status(500).json({ success: false, error: error.message || "Gizli katalog grubu silinemedi." }); }
   });
 
   router.get("/api/health/local-storage", (_req, res) => res.json({ success: true, storage: "local-server", root }));
