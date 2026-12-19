@@ -41,14 +41,25 @@ export function localStorageRouter() {
     return { mime: match[1] === "image/jpg" ? "image/jpeg" : match[1], buffer };
   };
 
+  const loadSettings = () => {
+    if (fs.existsSync(settingsFile)) return readJson(settingsFile, {});
+    // One-time, non-destructive migration from the server's existing settings file.
+    const legacyPath = path.join(process.cwd(), "public", "site_settings.json");
+    if (fs.existsSync(legacyPath)) {
+      const legacy = readJson(legacyPath, {});
+      writeJson(settingsFile, legacy);
+      return legacy;
+    }
+    return {};
+  };
   router.get("/api/settings", (_req, res) => {
-    try { return res.json({ success: true, settings: readJson(settingsFile, {}) }); }
+    try { return res.json({ success: true, settings: loadSettings(), source: "local-server" }); }
     catch (error: any) { return res.status(500).json({ success: false, error: error.message || "Sunucu ayarları okunamadı." }); }
   });
   router.post("/api/settings", (req, res) => {
     try {
       const body = req.body || {};
-      const current = readJson(settingsFile, {});
+      const current = loadSettings();
       const section = String(body.section || "");
       let next = current;
       if (section) {
@@ -167,7 +178,7 @@ export function localStorageRouter() {
   });
 
   router.get("/api/settings/diagnostics", (_req, res) => {
-    try { const settings = readJson(settingsFile, {}); return res.json({ success: true, source: "local-server", storage: "local-server", updatedAt: settings?._updatedAt || null, githubConnected: false, vercelConnected: false }); }
+    try { const settings = loadSettings(); return res.json({ success: true, source: "local-server", storage: "local-server", updatedAt: settings?._updatedAt || null, githubConnected: false, vercelConnected: false }); }
     catch (error: any) { return res.status(500).json({ success: false, error: error.message || "Sunucu tanı bilgisi okunamadı." }); }
   });
 
