@@ -27,14 +27,14 @@ export const PdfLibraryAdminTab: React.FC = () => {
     try {
       const item = await uploadPdfToLibrary(file);
       setFiles(prev => [item, ...prev.filter(x => x.id !== item.id)]);
-      setMessage(`✓ ${item.name} GitHub PDF Kütüphanesine yüklendi.`);
+      setMessage(`✓ ${item.name} sunucunun PDF kütüphanesine yüklendi.`);
     } catch (e:any) {
       setMessage(e?.message || 'PDF yüklenemedi.');
     } finally { setUploading(false); if (inputRef.current) inputRef.current.value = ''; }
   };
 
   const remove = async (item: PdfLibraryItem) => {
-    if (!window.confirm(`"${item.name}" PDF'sini GitHub Kütüphanesinden silmek istiyor musunuz?`)) return;
+    if (!window.confirm(`"${item.name}" PDF'sini sunucu kütüphanesinden silmek istiyor musunuz?`)) return;
     try {
       await deletePdfFromLibrary(item.id);
       setFiles(prev => prev.filter(x => x.id !== item.id));
@@ -55,13 +55,13 @@ export const PdfLibraryAdminTab: React.FC = () => {
         <div>
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-[#082C6C]/10 text-[#082C6C] flex items-center justify-center"><FileText className="w-6 h-6"/></div>
-            <div><h2 className="text-base font-bold text-slate-900">PDF Kütüphanesi</h2><p className="text-xs text-slate-500">PDF'ler GitHub'da ayrı bir dosya kütüphanesinde saklanır.</p></div>
+            <div><h2 className="text-base font-bold text-slate-900">PDF Kütüphanesi</h2><p className="text-xs text-slate-500">PDF dosyaları kendi sunucunuzda saklanır.</p></div>
           </div>
         </div>
         <div>
           <button onClick={()=>inputRef.current?.click()} disabled={uploading} className="px-5 py-3 rounded-xl bg-[#082C6C] text-white text-xs font-extrabold flex items-center gap-2 disabled:opacity-50">
             {uploading?<RefreshCw className="w-4 h-4 animate-spin"/>:<Upload className="w-4 h-4"/>}
-            {uploading?'GitHub’a yükleniyor…':'PDF Yükle'}
+            {uploading?'Sunucuya yükleniyor…':'PDF Yükle'}
           </button>
           <input ref={inputRef} hidden type="file" accept="application/pdf,.pdf" onChange={e=>upload(e.target.files?.[0])}/>
         </div>
