@@ -187,7 +187,7 @@ export interface DeploymentProgress {
   id?: string;
   repo?: string;
   branch?: string;
-  status: 'VALIDATING' | 'UPLOADING' | 'COMMITTED' | 'WAITING_VERCEL' | 'BUILDING' | 'DEPLOYING' | 'READY' | 'ERROR';
+  status: 'VALIDATING' | 'UPLOADING' | 'COMMITTED' | 'BUILDING' | 'DEPLOYING' | 'READY' | 'ERROR';
   stepIndex: number;
   logs: string[];
   durationSeconds?: number;
@@ -400,8 +400,6 @@ export const DEFAULT_SYSTEM_CONFIG: SystemConfig = {
   isDeploying: false,
   lastDeployedAt: null,
   deployingMessage: "Website update is in progress.\nThe new version will be available in about 1 minute.",
-  githubRepo: "HESAPiX/irem-comfort",
-  githubBranch: "main",
   stage1Text: "Sitemizin güncellenmesi tamamlanıyor, beklediğiniz için teşekkürler.",
   stage2Text: "Sitemiz güncellendi, hoş geldiniz!",
   deploymentVideo: "",
