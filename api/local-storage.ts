@@ -64,6 +64,25 @@ export function localStorageRouter() {
     } catch (error: any) { return res.status(500).json({ success: false, error: error.message || "Ayarlar sunucuya kaydedilemedi." }); }
   });
 
+  const saveFullSettings = (req: express.Request, res: express.Response) => {
+    try {
+      const value = req.body?.settings;
+      if (!value || typeof value !== "object" || Array.isArray(value)) return res.status(400).json({ success: false, error: "Kaydedilecek ayar verisi bulunamadı." });
+      const next = { ...value, _updatedAt: Number(value._updatedAt) || Date.now() };
+      writeJson(settingsFile, next);
+      return res.json({ success: true, publishSuccess: true, settings: next, source: "local-server", changed: true });
+    } catch (error: any) { return res.status(500).json({ success: false, publishSuccess: false, error: error.message || "Ayarlar sunucuya kaydedilemedi." }); }
+  };
+  router.post("/api/publish-settings", saveFullSettings);
+  router.post("/api/sync-github", saveFullSettings);
+  router.post("/api/deploy-github", saveFullSettings);
+  router.post("/api/github-test", (_req, res) => res.status(410).json({ success: false, error: "GitHub uygulama bağlantısı kullanılmıyor. Uygulama kendi sunucusunda çalışır." }));
+
+  router.post("/api/media/upload", (req, res) => {
+    req.url = "/api/upload-image";
+    router.handle(req, res, () => res.status(404).json({ success: false, error: "Medya yükleme yolu bulunamadı." }));
+  });
+
   router.post("/api/upload-image", (req, res) => {
     try {
       const { mime, buffer } = decodeData(req.body?.image);
