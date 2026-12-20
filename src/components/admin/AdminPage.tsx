@@ -40,6 +40,7 @@ import {
 } from 'lucide-react';
 import { pwaNotificationService } from '../../services/pwaNotificationService';
 import { TrendyolCatalogImportAdminTab } from './TrendyolCatalogImportAdminTab';
+import { InternationalSalesAdminTab } from './InternationalSalesAdminTab';
 
 
 const TARGET_SPECS_MAP: Record<string, CropTargetSpecs> = {
@@ -193,7 +194,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
   // that old heartbeat could incorrectly log an active admin out.
 
   // Admin Panel Tabs
-  const [activeTab, setActiveTab] = useState<'overview' | 'appointments' | 'fair' | 'general' | 'collection' | 'craftsmanship' | 'faq' | 'contact' | 'page_builder' | 'presets' | 'leads' | 'crm' | 'testimonials' | 'newsletter' | 'email' | 'system' | 'media' | 'deployment_exp' | 'seo' | 'appearance' | 'analytics' | 'security' | 'ai_arch' | 'live_monitor' | 'backup' | 'ai_training' | 'infrastructure' | 'conv_logs' | 'site_home' | 'site_brand' | 'site_workshop' | 'site_wholesale' | 'site_contact' | 'trendyol_import'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'appointments' | 'fair' | 'general' | 'collection' | 'craftsmanship' | 'faq' | 'contact' | 'page_builder' | 'presets' | 'leads' | 'crm' | 'testimonials' | 'newsletter' | 'email' | 'system' | 'media' | 'deployment_exp' | 'seo' | 'appearance' | 'analytics' | 'security' | 'ai_arch' | 'live_monitor' | 'backup' | 'ai_training' | 'infrastructure' | 'conv_logs' | 'site_home' | 'site_brand' | 'site_workshop' | 'site_wholesale' | 'site_contact' | 'trendyol_import' | 'international_sales'>('overview');
 
   // Sidebar Layout States
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
@@ -210,6 +211,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
       case 'site_workshop': return 'Atölye';
       case 'site_wholesale': return 'Toptan Satış';
       case 'site_contact': return 'İletişim';
+      case 'international_sales': return 'Uluslararası Satış & Teklifler';
       case 'fair': return 'Fuar & Etkinlik Modülü';
       case 'appearance': return 'Görünüm, Tema & Sıralama';
       case 'general': return 'Ana Sayfa & Hakkımızda';
@@ -1314,6 +1316,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
         { id: 'site_brand', label: 'Markamız', icon: Star },
         { id: 'site_workshop', label: 'Atölye', icon: Sparkles },
         { id: 'site_wholesale', label: 'Toptan Satış', icon: ShoppingBag },
+        { id: 'international_sales', label: 'Uluslararası Satış & Teklifler', icon: Globe },
         { id: 'site_contact', label: 'İletişim', icon: Phone },
         { id: 'catalog_admin', label: 'Kataloglar', icon: BookOpen, badgeColor: 'text-[#D4AF37]' },
         { id: 'media', label: 'Fotoğraf & Medya Kütüphanesi', icon: FileImage },
