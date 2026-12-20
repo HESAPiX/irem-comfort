@@ -138,3 +138,59 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 768px) {
   .ic-page-hero h1 { font-size: clamp(2.3rem, 10vw, 4rem); }
 }
+
+
+/* Mobile-first refinement: keep the desktop composition intact while preventing
+   cramped text, clipped cards and horizontal overflow on small screens. */
+@media (max-width: 767px) {
+  html, body, #root { width: 100%; max-width: 100%; overflow-x: clip; }
+  body { font-size: 14px; -webkit-text-size-adjust: 100%; }
+  img, video, canvas, iframe { max-width: 100%; }
+  button, a, input, select, textarea { max-width: 100%; }
+  button, a { touch-action: manipulation; }
+  input, select, textarea { font-size: 16px !important; }
+  .ic-site-page { width: 100%; overflow-x: clip; }
+  .ic-site-page main { min-width: 0; }
+  .ic-site-page h1 { font-size: clamp(1.9rem, 8vw, 2.8rem); line-height: 1.08; overflow-wrap: anywhere; }
+  .ic-site-page h2 { font-size: clamp(1.55rem, 6.5vw, 2.2rem); line-height: 1.14; overflow-wrap: anywhere; }
+  .ic-site-page h3 { line-height: 1.2; overflow-wrap: anywhere; }
+  .ic-site-page p { overflow-wrap: anywhere; }
+  .ic-site-page section { scroll-margin-top: 118px; }
+  .ic-site-page .max-w-\[1440px\],
+  .ic-site-page .max-w-\[1500px\] { max-width: 100%; }
+  .ic-site-page .rounded-\[28px\],
+  .ic-site-page .rounded-\[26px\] { border-radius: 18px; }
+  .ic-site-page .rounded-\[24px\] { border-radius: 16px; }
+  .ic-site-page .shadow-2xl { box-shadow: 0 14px 32px rgba(11,32,59,.14); }
+  .ic-site-page footer .grid { min-width: 0; }
+  .ic-site-page footer a, .ic-site-page footer button { min-height: 36px; }
+  .ic-site-page .overflow-x-auto { -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+  .ic-site-page .grid { min-width: 0; }
+  .ic-site-page .grid > * { min-width: 0; }
+  .ic-site-page form { width: 100%; }
+  .ic-site-page form input, .ic-site-page form select, .ic-site-page form textarea { width: 100%; min-width: 0; }
+  .ic-page-hero { background-image: linear-gradient(180deg, rgba(247,245,241,.55), rgba(255,255,255,0)); }
+  .ic-site-page .ic-mobile-full { width: 100%; }
+}
+@media (max-width: 480px) {
+  .ic-site-page .max-w-\[1440px\],
+  .ic-site-page .max-w-\[1500px\] { padding-left: 16px; padding-right: 16px; }
+  .ic-site-page .px-5 { padding-left: 16px; padding-right: 16px; }
+  .ic-site-page .px-6 { padding-left: 16px; padding-right: 16px; }
+  .ic-site-page .py-16 { padding-top: 42px; padding-bottom: 42px; }
+  .ic-site-page .py-24 { padding-top: 48px; padding-bottom: 48px; }
+  .ic-site-page .p-8 { padding: 20px; }
+  .ic-site-page .p-7 { padding: 18px; }
+  .ic-site-page .gap-10 { gap: 24px; }
+  .ic-site-page .gap-8 { gap: 20px; }
+  .ic-site-page .gap-7 { gap: 18px; }
+  .ic-site-page .text-4xl { font-size: 1.8rem; line-height: 1.15; }
+  .ic-site-page .text-5xl { font-size: 2.1rem; line-height: 1.12; }
+  .ic-site-page .text-6xl { font-size: 2.35rem; line-height: 1.08; }
+  .ic-site-page a.rounded-full, .ic-site-page button.rounded-full { min-height: 42px; }
+  .ic-site-page .ic-page-hero { padding-top: 30px; padding-bottom: 32px; }
+}
+/* Header stack is shorter on phones; keep its ticker and optional fair strip readable. */
+@media (max-width: 767px) {
+  .ic-premium-header { min-height: 0; }
+}
