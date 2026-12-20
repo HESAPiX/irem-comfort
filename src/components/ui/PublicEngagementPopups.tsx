@@ -3,13 +3,19 @@ import { FairModal } from './FairModal';
 import { NewsletterPopup } from './NewsletterPopup';
 import { useAppImages } from '../../context/ImageContext';
 
-/**
- * Public-site engagement sequence.
- * The fair invitation is shown once per browser session.
- * 1) Fair invitation after 5s (when enabled and not already shown in this session)
- * 2) Newsletter 10s after the fair closes
- *    If there is no active fair, newsletter appears 10s after page load.
- */
+// Dismissal is remembered in this browser, across page reloads and new visits.
+// The keys intentionally remain stable so closing a popup really means "don't show it again".
+const FAIR_DISMISSED_KEY = 'iremcomfort_fair_dismissed_v1';
+const NEWSLETTER_DISMISSED_KEY = 'iremcomfort_newsletter_dismissed_v1';
+
+const wasDismissed = (key: string) => {
+  try { return window.localStorage.getItem(key) === '1'; }
+  catch { return false; }
+};
+const rememberDismissal = (key: string) => {
+  try { window.localStorage.setItem(key, '1'); } catch { /* storage may be blocked */ }
+};
+
 export const PublicEngagementPopups: React.FC = () => {
   const { fairConfig } = useAppImages();
   const [fairOpen, setFairOpen] = useState(false);
@@ -17,15 +23,24 @@ export const PublicEngagementPopups: React.FC = () => {
 
   useEffect(() => {
     let newsletterTimer: number | undefined;
-    const fairAlreadyShown = sessionStorage.getItem('iremcomfort_fair_seen_session') === '1';
+    const fairDismissed = wasDismissed(FAIR_DISMISSED_KEY);
+    const newsletterDismissed = wasDismissed(NEWSLETTER_DISMISSED_KEY);
+    if (newsletterDismissed) return;
 
-    const fairTimer = window.setTimeout(() => {
-      if (fairConfig?.enabled && !fairAlreadyShown) {
-        sessionStorage.setItem('iremcomfort_fair_seen_session', '1');
-        setFairOpen(true);
-      } else {
+    const showNewsletterLater = () => {
+      if (!wasDismissed(NEWSLETTER_DISMISSED_KEY)) {
         newsletterTimer = window.setTimeout(() => setNewsletterOpen(true), 10000);
       }
+    };
+
+    if (!fairConfig?.enabled || fairDismissed) {
+      showNewsletterLater();
+      return () => { if (newsletterTimer) window.clearTimeout(newsletterTimer); };
+    }
+
+    const fairTimer = window.setTimeout(() => {
+      if (!wasDismissed(FAIR_DISMISSED_KEY)) setFairOpen(true);
+      else showNewsletterLater();
     }, 5000);
 
     return () => {
@@ -35,14 +50,22 @@ export const PublicEngagementPopups: React.FC = () => {
   }, [fairConfig?.enabled]);
 
   const closeFair = () => {
+    rememberDismissal(FAIR_DISMISSED_KEY);
     setFairOpen(false);
-    window.setTimeout(() => setNewsletterOpen(true), 10000);
+    if (!wasDismissed(NEWSLETTER_DISMISSED_KEY)) {
+      window.setTimeout(() => setNewsletterOpen(true), 10000);
+    }
+  };
+
+  const closeNewsletter = () => {
+    rememberDismissal(NEWSLETTER_DISMISSED_KEY);
+    setNewsletterOpen(false);
   };
 
   return (
     <>
       <FairModal isOpen={fairOpen} onClose={closeFair} />
-      <NewsletterPopup forceOpen={newsletterOpen} onClose={() => setNewsletterOpen(false)} />
+      <NewsletterPopup forceOpen={newsletterOpen} autoOpen={false} onClose={closeNewsletter} />
     </>
   );
 };
