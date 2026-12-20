@@ -29,9 +29,9 @@ export const InternationalWholesalePage:React.FC<{onAdminClick?:()=>void;openLeg
   const titles={tr:'Uluslararası Toptan Kadın Deri Terlik & Sandalet | İrem Comfort',en:'Turkish Women’s Leather Slippers Wholesale | İrem Comfort',ar:'نعال وصنادل نسائية جلدية بالجملة من تركيا | إيريم كومفورت'};
   const descriptions={tr:'Manisa, Türkiye’den kadın hakiki deri terlik ve sandalet koleksiyonları. Uluslararası toptan satış için İrem Comfort ile iletişime geçin.',en:'Women’s genuine leather slippers and sandals from Manisa, Türkiye. Contact İrem Comfort for international wholesale inquiries.',ar:'مجموعات نعال وصنادل نسائية من الجلد الطبيعي من مانيسا، تركيا. تواصلوا مع إيريم كومفورت لاستفسارات البيع بالجملة الدولي.'};
   document.title=titles[lang];
+  const canonical='https://www.iremcomfort.com/'+(lang==='tr'?'':lang+'/')+'international-wholesale';
   const setMeta=(key:string,value:string,attr='name')=>{let el=document.head.querySelector('meta['+attr+'="'+key+'"]') as HTMLMetaElement|null;if(!el){el=document.createElement('meta');el.setAttribute(attr,key);document.head.appendChild(el)}el.content=value};
   setMeta('description',descriptions[lang]);setMeta('og:title',titles[lang],'property');setMeta('og:description',descriptions[lang],'property');setMeta('og:type','website','property');setMeta('og:locale',lang==='ar'?'ar_AR':lang==='en'?'en_US':'tr_TR','property');setMeta('og:url',canonical,'property');setMeta('twitter:card','summary_large_image');setMeta('twitter:title',titles[lang]);setMeta('twitter:description',descriptions[lang]);
-  const canonical='https://www.iremcomfort.com/'+(lang==='tr'?'':lang+'/')+'international-wholesale';
   let can=document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement|null;if(!can){can=document.createElement('link');can.rel='canonical';document.head.appendChild(can)}can.href=canonical;
   const alternates=[['tr','https://www.iremcomfort.com/international-wholesale'],['en','https://www.iremcomfort.com/en/international-wholesale'],['ar','https://www.iremcomfort.com/ar/international-wholesale']];
   document.head.querySelectorAll('link[data-ic-hreflang]').forEach(x=>x.remove());
