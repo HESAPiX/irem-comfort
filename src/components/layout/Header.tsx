@@ -38,12 +38,12 @@ export const Header:React.FC<HeaderProps>=({activeSection,onNavigate,onOpenFairM
  return <>
  <motion.header initial={{y:-70,opacity:0}} animate={{y:0,opacity:1}} className="fixed top-0 left-0 right-0 z-40">
   <div className="relative z-[60] bg-white/95 backdrop-blur-xl border-b border-[#102f59]/10 shadow-[0_5px_24px_rgba(16,47,89,.07)]">
-   <div className="max-w-[1440px] mx-auto px-4 sm:px-7 h-[70px] flex items-center justify-between gap-4">
+   <div className="max-w-[1440px] mx-auto px-4 sm:px-7 h-[60px] sm:h-[70px] flex items-center justify-between gap-4">
     <button onClick={()=>go('/')} className="shrink-0" aria-label="İrem Comfort ana sayfa"><span className="flex h-10 shrink-0 items-center gap-3" aria-label="İrem Comfort">
-      <img src="/brand/irem-comfort-ic-sembol.svg" alt="" width={38} height={38} className="h-[38px] w-[38px] object-contain" draggable={false}/>
+      <img src="/brand/irem-comfort-ic-sembol.svg" alt="" width={38} height={38} className="h-[32px] w-[32px] sm:h-[38px] sm:w-[38px] object-contain" draggable={false}/>
       <span className="flex items-baseline gap-[5px] whitespace-nowrap leading-none">
-       <span className="text-[25px] font-medium tracking-[-0.055em] text-[#161B22]">irem</span>
-       <span className="text-[25px] font-normal tracking-[-0.055em] text-[#161B22]">comfort</span>
+       <span className="text-[19px] sm:text-[25px] font-medium tracking-[-0.055em] text-[#161B22]">irem</span>
+       <span className="text-[19px] sm:text-[25px] font-normal tracking-[-0.055em] text-[#161B22]">comfort</span>
        <sup className="ml-[-3px] -translate-y-2 text-[8px] text-slate-500">®</sup>
       </span>
      </span></button>
@@ -60,6 +60,6 @@ export const Header:React.FC<HeaderProps>=({activeSection,onNavigate,onOpenFairM
   <AnnouncementTicker onContactClick={()=>go('/iletisim')}/>
   {onOpenFairModal&&<FairInvitationStrip onOpenFairModal={onOpenFairModal}/>}
  </motion.header>
- <AnimatePresence>{open&&<motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-8}} className="fixed top-[70px] inset-x-0 z-30 bg-white border-b border-slate-200 shadow-xl lg:hidden max-h-[78vh] overflow-y-auto"><div className="p-4 grid grid-cols-2 gap-2">{links.map(([path,label])=><button key={path} onClick={()=>go(path)} className={`flex items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-bold ${activeSection===path?'bg-[#102f59] text-white':'bg-slate-50 text-[#102f59]'}`}>{label}<ChevronRight className="w-4 h-4"/></button>)}</div><div className="px-4 pb-4 flex items-center gap-2"><div className="flex-1">{languageMenu}</div><a href={`tel:${CONTACT_DATA.phone}`} className="flex-1 rounded-xl px-3 py-3 bg-[#102f59] text-white text-sm font-bold flex items-center justify-center gap-2"><PhoneCall className="w-4 h-4"/>{CONTACT_DATA.phoneDisplay}</a></div></motion.div>}</AnimatePresence>
+ <AnimatePresence>{open&&<motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-8}} className="fixed top-[60px] sm:top-[70px] inset-x-0 z-30 bg-white border-b border-slate-200 shadow-xl lg:hidden max-h-[78vh] overflow-y-auto"><div className="p-4 grid grid-cols-2 gap-2">{links.map(([path,label])=><button key={path} onClick={()=>go(path)} className={`flex items-center justify-between rounded-xl px-3 py-3 text-left text-sm font-bold ${activeSection===path?'bg-[#102f59] text-white':'bg-slate-50 text-[#102f59]'}`}>{label}<ChevronRight className="w-4 h-4"/></button>)}</div><div className="px-4 pb-4 flex items-center gap-2"><div className="flex-1">{languageMenu}</div><a href={`tel:${CONTACT_DATA.phone}`} className="flex-1 rounded-xl px-3 py-3 bg-[#102f59] text-white text-sm font-bold flex items-center justify-center gap-2"><PhoneCall className="w-4 h-4"/>{CONTACT_DATA.phoneDisplay}</a></div></motion.div>}</AnimatePresence>
  </>;
 };
