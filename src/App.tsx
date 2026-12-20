@@ -25,12 +25,16 @@ import { ContactPage } from './pages/ContactPage';
 import { AppointmentPage } from './pages/AppointmentPage';
 import { WholesaleApplicationPage } from './pages/WholesaleApplicationPage';
 import { WholesaleQuoteCartPage } from './pages/WholesaleQuoteCartPage';
+import { InternationalWholesalePage } from './pages/InternationalWholesalePage';
 import { PublicEngagementPopups } from './components/ui/PublicEngagementPopups';
 
 function MainAppContent() {
-  const { isSettingsLoaded, systemConfig, language } = useAppImages();
+  const { isSettingsLoaded, systemConfig, language, setLanguage } = useAppImages();
   const getPath = () => (typeof window === 'undefined' ? '/' : window.location.pathname.replace(/\/+$/, '') || '/');
   const [path, setPath] = useState(getPath);
+  const localeMatch = path.match(/^\/(en|ar)(\/.*)?$/);
+  const routePath = localeMatch ? (localeMatch[2] || '/') : path;
+  useEffect(() => { if (localeMatch?.[1]) setLanguage(localeMatch[1] as any); }, [localeMatch?.[1], setLanguage]);
   const [legalDoc, setLegalDoc] = useState<LegalDocType | null>(null);
 
   useEffect(() => installPageTranslation(language), [language]);
@@ -65,18 +69,19 @@ function MainAppContent() {
 
   const shared = { onAdminClick: () => navigate('/admin'), openLegal: (d:LegalDocType) => setLegalDoc(d) };
   let content: React.ReactNode;
-  if (path === '/') content = <HomePage {...shared}/>;
-  else if (path === '/koleksiyonlar') content = <CollectionLandingPage {...shared}/>;
-  else if (path === '/urunler') content = <SitePageShell title="Kadın comfort ürün koleksiyonu" eyebrow="ÜRÜNLER" intro="Mağazanız için model, renk ve konfor seçeneklerini inceleyin." activePath="/urunler" {...shared}><ProductsPage onBackToHome={()=>navigate('/')} onInquireProduct={()=>navigate('/toptan-satis')}/></SitePageShell>;
-  else if (path.startsWith('/urunler/')) content = <ProductDetailPage productId={decodeURIComponent(path.split('/').slice(2).join('/'))} {...shared}/>;
-  else if (path === '/markamiz') content = <BrandPage {...shared}/>;
-  else if (path === '/musterilerimiz') content = <CustomersPage {...shared}/>;
-  else if (path === '/toptan-satis') content = <WholesalePage {...shared}/>;
-  else if (path === '/toptan-basvuru') content = <WholesaleApplicationPage {...shared}/>;
-  else if (path === '/toptan-sepet') content = <WholesaleQuoteCartPage {...shared}/>;
-  else if (path === '/atolye') content = <WorkshopPage {...shared}/>;
-  else if (path === '/iletisim') content = <ContactPage {...shared}/>;
-  else if (path === '/randevu') content = <AppointmentPage {...shared}/>;
+  if (routePath === '/') content = <HomePage {...shared}/>;
+  else if (routePath === '/koleksiyonlar') content = <CollectionLandingPage {...shared}/>;
+  else if (routePath === '/urunler') content = <SitePageShell title="Kadın comfort ürün koleksiyonu" eyebrow="ÜRÜNLER" intro="Mağazanız için model, renk ve konfor seçeneklerini inceleyin." activePath="/urunler" {...shared}><ProductsPage onBackToHome={()=>navigate('/')} onInquireProduct={()=>navigate('/toptan-satis')}/></SitePageShell>;
+  else if (routePath.startsWith('/urunler/')) content = <ProductDetailPage productId={decodeURIComponent(path.split('/').slice(2).join('/'))} {...shared}/>;
+  else if (routePath === '/markamiz') content = <BrandPage {...shared}/>;
+  else if (routePath === '/musterilerimiz') content = <CustomersPage {...shared}/>;
+  else if (routePath === '/toptan-satis') content = <WholesalePage {...shared}/>;
+  else if (routePath === '/toptan-basvuru') content = <WholesaleApplicationPage {...shared}/>;
+  else if (routePath === '/toptan-sepet') content = <WholesaleQuoteCartPage {...shared}/>;
+  else if (routePath === '/atolye') content = <WorkshopPage {...shared}/>;
+  else if (routePath === '/iletisim') content = <ContactPage {...shared}/>;
+  else if (routePath === '/randevu') content = <AppointmentPage {...shared}/>;
+  else if (routePath === '/international-wholesale') content = <InternationalWholesalePage onAdminClick={shared.onAdminClick}/>;
   else content = <NotFoundPage onReturnToSite={()=>navigate('/')}/>;
 
   return <>
