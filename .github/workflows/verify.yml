@@ -1,0 +1,29 @@
+name: Verify application
+
+on:
+  push:
+    branches:
+      - main
+      - international-market-geo
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: TypeScript diagnostics (legacy project errors are non-blocking)
+        run: npm run lint
+        continue-on-error: true
+      - name: Production build
+        run: npm run build

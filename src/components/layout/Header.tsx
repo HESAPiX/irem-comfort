@@ -9,7 +9,7 @@ import {useAppImages} from '../../context/ImageContext';
 import {Language} from '../../types';
 
 interface HeaderProps{scrollY:number;activeSection:string;onNavigate:(path:string)=>void;onOpenFairModal?:()=>void;}
-const links=[['/','Ana Sayfa'],['/koleksiyonlar','Koleksiyonlar'],['/urunler','Ürünler'],['/markamiz','Markamız'],['/musterilerimiz','Müşterilerimiz'],['/toptan-satis','Toptan Satış'],['/atolye','Atölye'],['/katalog','Katalog'],['/randevu','Randevu'],['/toptan-basvuru','B2B Başvuru'],['/toptan-sepet','Teklif Sepeti'],['/iletisim','İletişim']] as const;
+const links=[['/','Ana Sayfa'],['/koleksiyonlar','Koleksiyonlar'],['/urunler','Ürünler'],['/markamiz','Markamız'],['/musterilerimiz','Müşterilerimiz'],['/toptan-satis','Toptan Satış'],['/international-wholesale','International Wholesale'],['/atolye','Atölye'],['/katalog','Katalog'],['/randevu','Randevu'],['/toptan-basvuru','B2B Başvuru'],['/toptan-sepet','Teklif Sepeti'],['/iletisim','İletişim']] as const;
 const languageOptions:{code:Language;flagUrl:string;label:string;native:string}[]=[
  {code:'tr',flagUrl:'https://flagcdn.com/w80/tr.png',label:'Türkçe',native:'Türkçe'},
  {code:'en',flagUrl:'https://flagcdn.com/w80/gb.png',label:'English',native:'English'},
@@ -19,8 +19,8 @@ const FlagImage:React.FC<{src:string;alt:string;className?:string}> = ({src,alt,
 export const Header:React.FC<HeaderProps>=({activeSection,onNavigate,onOpenFairModal})=>{
  const{language,setLanguage}=useAppImages();const[open,setOpen]=useState(false);const[languageOpen,setLanguageOpen]=useState(false);
  const selected=languageOptions.find(x=>x.code===language)||languageOptions[0];
- const go=(path:string)=>{setOpen(false);if(path!==window.location.pathname)window.history.pushState({},'',path);onNavigate(path);window.scrollTo({top:0,behavior:'smooth'});};
- const chooseLanguage=(code:Language)=>{setLanguage(code);setLanguageOpen(false);};
+ const go=(path:string)=>{setOpen(false);const target=language==='tr'?path:(`/${language}${path==='/'?'':path}`);if(target!==window.location.pathname)window.history.pushState({},'',target);onNavigate(target);window.scrollTo({top:0,behavior:'smooth'});};
+ const chooseLanguage=(code:Language)=>{setLanguage(code);setLanguageOpen(false);const current=window.location.pathname;const bare=current.replace(/^\/(en|ar)(?=\/|$)/,'')||'/';const next=code==='tr'?bare:(`/${code}${bare==='/'?'':bare}`);if(next!==current){window.history.pushState({},'',next);window.dispatchEvent(new PopStateEvent('popstate'));}};
  const languageMenu=<div className="relative" data-no-auto-translate="true" translate="no">
   <button onClick={()=>setLanguageOpen(v=>!v)} data-no-auto-translate="true" translate="no" aria-haspopup="menu" aria-expanded={languageOpen} className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 shadow-[0_2px_8px_rgba(16,41,75,.05)] hover:border-[#b8862f] hover:shadow-sm transition">
    <span className="grid h-7 w-9 place-items-center overflow-hidden rounded-md bg-[#f5f3ee]"><FlagImage src={selected.flagUrl} alt={selected.label} className="h-full w-full"/></span>

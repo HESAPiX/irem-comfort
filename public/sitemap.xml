@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://iremcomfort.com/</loc>
-    <lastmod>2026-12-19</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="tr-TR" href="https://www.iremcomfort.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.iremcomfort.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.iremcomfort.com/ar/"/>
+    <lastmod>2026-12-20</lastmod><changefreq>daily</changefreq><priority>1.0</priority>
   </url>
   <url>
     <loc>https://iremcomfort.com/#koleksiyon</loc>
@@ -84,4 +85,25 @@
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
+  <url><loc>https://www.iremcomfort.com/international-wholesale</loc><xhtml:link rel="alternate" hreflang="tr-TR" href="https://www.iremcomfort.com/international-wholesale"/><xhtml:link rel="alternate" hreflang="en" href="https://www.iremcomfort.com/en/international-wholesale"/><xhtml:link rel="alternate" hreflang="ar" href="https://www.iremcomfort.com/ar/international-wholesale"/><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://www.iremcomfort.com/en/international-wholesale</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.iremcomfort.com/ar/international-wholesale</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.iremcomfort.com/koleksiyonlar</loc><xhtml:link rel="alternate" hreflang="tr-TR" href="https://www.iremcomfort.com/koleksiyonlar"/><xhtml:link rel="alternate" hreflang="en" href="https://www.iremcomfort.com/en/koleksiyonlar"/><xhtml:link rel="alternate" hreflang="ar" href="https://www.iremcomfort.com/ar/koleksiyonlar"/><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.iremcomfort.com/en/koleksiyonlar</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.iremcomfort.com/ar/koleksiyonlar</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.iremcomfort.com/urunler</loc><xhtml:link rel="alternate" hreflang="tr-TR" href="https://www.iremcomfort.com/urunler"/><xhtml:link rel="alternate" hreflang="en" href="https://www.iremcomfort.com/en/urunler"/><xhtml:link rel="alternate" hreflang="ar" href="https://www.iremcomfort.com/ar/urunler"/><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.iremcomfort.com/en/urunler</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.iremcomfort.com/ar/urunler</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.iremcomfort.com/toptan-satis</loc><xhtml:link rel="alternate" hreflang="tr-TR" href="https://www.iremcomfort.com/toptan-satis"/><xhtml:link rel="alternate" hreflang="en" href="https://www.iremcomfort.com/en/toptan-satis"/><xhtml:link rel="alternate" hreflang="ar" href="https://www.iremcomfort.com/ar/toptan-satis"/><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.iremcomfort.com/en/toptan-satis</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.iremcomfort.com/ar/toptan-satis</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.iremcomfort.com/markamiz</loc><xhtml:link rel="alternate" hreflang="tr-TR" href="https://www.iremcomfort.com/markamiz"/><xhtml:link rel="alternate" hreflang="en" href="https://www.iremcomfort.com/en/markamiz"/><xhtml:link rel="alternate" hreflang="ar" href="https://www.iremcomfort.com/ar/markamiz"/><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.iremcomfort.com/en/markamiz</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.iremcomfort.com/ar/markamiz</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.iremcomfort.com/atolye</loc><xhtml:link rel="alternate" hreflang="tr-TR" href="https://www.iremcomfort.com/atolye"/><xhtml:link rel="alternate" hreflang="en" href="https://www.iremcomfort.com/en/atolye"/><xhtml:link rel="alternate" hreflang="ar" href="https://www.iremcomfort.com/ar/atolye"/><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.iremcomfort.com/en/atolye</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.iremcomfort.com/ar/atolye</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.iremcomfort.com/iletisim</loc><xhtml:link rel="alternate" hreflang="tr-TR" href="https://www.iremcomfort.com/iletisim"/><xhtml:link rel="alternate" hreflang="en" href="https://www.iremcomfort.com/en/iletisim"/><xhtml:link rel="alternate" hreflang="ar" href="https://www.iremcomfort.com/ar/iletisim"/><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.iremcomfort.com/en/iletisim</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.iremcomfort.com/ar/iletisim</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
 </urlset>
