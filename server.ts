@@ -22,7 +22,7 @@ async function startServer() {
         const indexFile = path.join(distPath, "index.html");
         if (!fs.existsSync(indexFile)) return next();
         const html = fs.readFileSync(indexFile, "utf8");
-        const locale = req.path.startsWith("/ar") ? "ar" : req.path.startsWith("/en") ? "en" : "tr";
+        const locale: "tr" | "en" | "ar" = req.path.startsWith("/ar") ? "ar" : req.path.startsWith("/en") ? "en" : "tr";
         const content = {
           tr: { title: "Türkiye’den kadın deri terlik ve sandalet tedariki.", desc: "Manisa, Türkiye’den kadın hakiki deri terlik ve sandalet koleksiyonları. Uluslararası toptan satış için İrem Comfort ile iletişime geçin.", body: "İrem Comfort, Manisa Ayakkabıcılar Sitesi’nde kadın deri terlik ve sandalet koleksiyonları sunan bir markadır. Toptan alıcılar model, renk, numara ve sipariş kapsamını doğrudan ekiple netleştirebilir. Uluslararası gönderim koşulları teklif aşamasında doğrulanır." },
           en: { title: "Women’s leather slippers and sandals, sourced from Türkiye.", desc: "Women’s genuine leather slippers and sandals from Manisa, Türkiye. Contact İrem Comfort for international wholesale inquiries.", body: "İrem Comfort is a Manisa-based brand offering women's leather slippers and sandal collections. International retailers can discuss models, colours, sizes and order requirements directly with the team. Shipping availability and delivery terms are confirmed at quotation stage." },
