@@ -1,5 +1,6 @@
 import express from "express";
 import localCatalogRouter from "./local-catalog";
+import internationalRouter from "./local-international";
 import nodemailer from "nodemailer";
 import fs from "fs";
 import path from "path";
@@ -77,6 +78,7 @@ app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
 // Catalog PDFs and metadata are stored on the application server, not GitHub/Vercel.
 app.use(localCatalogRouter((req) => Boolean(getAdminSessionFromRequest(req))));
+app.use(internationalRouter((req) => Boolean(getAdminSessionFromRequest(req))));
 
 // Memory store for contact leads & Email configuration
 export interface ContactLead {
