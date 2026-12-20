@@ -1,9 +1,9 @@
 import React,{useEffect,useState} from 'react';
 type Lead={id:string;name:string;country:string;email:string;phone:string;message:string;language:string;status:string;notes:string;createdAt:string};
 const labels:Record<string,string>={new:'Yeni',reviewing:'İnceleniyor',contacted:'İletişime geçildi',quoted:'Teklif verildi',closed:'Kapandı'};
-export const InternationalSalesAdminTab:React.FC<{sessionToken:string}>=({sessionToken})=>{
+export const InternationalSalesAdminTab:React.FC<{sessionToken:string|null}>=({sessionToken})=>{
  const [leads,setLeads]=useState<Lead[]>([]),[content,setContent]=useState(''),[loading,setLoading]=useState(true),[error,setError]=useState(''),[saving,setSaving]=useState(false),[notice,setNotice]=useState('');
- const headers={Authorization:'Bearer '+sessionToken,'Content-Type':'application/json'};
+ const headers={Authorization:'Bearer '+(sessionToken||''),'Content-Type':'application/json'};
  const load=async()=>{setLoading(true);try{const [a,b]=await Promise.all([fetch('/api/international/admin/leads',{headers}),fetch('/api/international/content')]);const x=await a.json(),y=await b.json();if(!a.ok||!x.success)throw new Error(x.error||'Başvurular alınamadı.');setLeads(x.leads||[]);setContent(JSON.stringify(y.content||{},null,2));setError('')}catch(e:any){setError(e.message||'Veriler alınamadı.')}finally{setLoading(false)}};
  useEffect(()=>{load()},[sessionToken]);
  const update=async(lead:Lead)=>{try{const r=await fetch('/api/international/admin/leads/'+lead.id,{method:'PATCH',headers,body:JSON.stringify({status:lead.status,notes:lead.notes})});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.error||'Güncelleme başarısız');setNotice('Başvuru güncellendi.')}catch(e:any){setError(e.message)}};
