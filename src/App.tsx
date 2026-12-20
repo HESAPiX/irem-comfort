@@ -34,7 +34,7 @@ function MainAppContent() {
   const [path, setPath] = useState(getPath);
   const localeMatch = path.match(/^\/(en|ar)(\/.*)?$/);
   const routePath = localeMatch ? (localeMatch[2] || '/') : path;
-  useEffect(() => { if (localeMatch?.[1]) setLanguage(localeMatch[1] as any); }, [localeMatch?.[1], setLanguage]);
+  useEffect(() => { if (localeMatch?.[1]) setLanguage(localeMatch[1] as any); else if (routePath === '/international-wholesale') setLanguage('tr'); }, [localeMatch?.[1], routePath, setLanguage]);
   const [legalDoc, setLegalDoc] = useState<LegalDocType | null>(null);
 
   useEffect(() => installPageTranslation(language), [language]);
