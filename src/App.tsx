@@ -38,6 +38,24 @@ function MainAppContent() {
   const [legalDoc, setLegalDoc] = useState<LegalDocType | null>(null);
 
   useEffect(() => installPageTranslation(language), [language]);
+  useEffect(() => {
+    const locale = localeMatch?.[1] || language || 'tr';
+    document.documentElement.lang = locale === 'ar' ? 'ar' : locale === 'en' ? 'en' : 'tr';
+    document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+    if (routePath === '/international-wholesale') return;
+    const base = 'https://www.iremcomfort.com';
+    const canonical = base + (routePath === '/' ? '/' : routePath);
+    let link = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    if (!link) { link = document.createElement('link'); link.rel = 'canonical'; document.head.appendChild(link); }
+    link.href = canonical;
+    document.head.querySelectorAll('link[data-ic-global-hreflang]').forEach(x => x.remove());
+    [['tr-TR',canonical],['en',base+'/en'+(routePath==='/'?'/':routePath)],['ar',base+'/ar'+(routePath==='/'?'/':routePath)]].forEach(([langCode,href]) => {
+      const el=document.createElement('link');el.rel='alternate';el.hreflang=langCode;el.href=href;el.dataset.icGlobalHreflang='true';document.head.appendChild(el);
+    });
+    const og=document.head.querySelector('meta[property="og:url"]') as HTMLMetaElement|null;
+    if(og)og.content=canonical;
+  }, [path, language]);
+
 
   useEffect(() => {
     const onPop = () => setPath(getPath());
