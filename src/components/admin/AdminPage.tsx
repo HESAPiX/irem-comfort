@@ -4660,6 +4660,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onReturnToSite }) => {
         {activeTab === 'site_workshop' && <SitePageEditorAdminTab page="workshop" />}
         {activeTab === 'site_wholesale' && <SitePageEditorAdminTab page="wholesale" />}
         {activeTab === 'site_contact' && <SitePageEditorAdminTab page="contact" />}
+        {activeTab === 'international_sales' && <InternationalSalesAdminTab sessionToken={sessionToken} />}
         {activeTab === 'overview' && <DashboardOverviewAdminTab />} 
         {activeTab === 'appointments' && <AppointmentsAdminTab sessionToken={sessionToken} />}
 
