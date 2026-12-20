@@ -49,7 +49,7 @@ function MainAppContent() {
     if (!link) { link = document.createElement('link'); link.rel = 'canonical'; document.head.appendChild(link); }
     link.href = canonical;
     document.head.querySelectorAll('link[data-ic-global-hreflang]').forEach(x => x.remove());
-    [['tr-TR',canonical],['en',base+'/en'+(routePath==='/'?'/':routePath)],['ar',base+'/ar'+(routePath==='/'?'/':routePath)]].forEach(([langCode,href]) => {
+    [['tr-TR',canonical],['en',base+'/en'+(routePath==='/'?'/':routePath)],['ar',base+'/ar'+(routePath==='/'?'/':routePath)],['x-default',canonical]].forEach(([langCode,href]) => {
       const el=document.createElement('link');el.rel='alternate';el.hreflang=langCode;el.href=href;el.dataset.icGlobalHreflang='true';document.head.appendChild(el);
     });
     const og=document.head.querySelector('meta[property="og:url"]') as HTMLMetaElement|null;
