@@ -39,6 +39,25 @@ function MainAppContent() {
 
   useEffect(() => installPageTranslation(language), [language]);
   useEffect(() => {
+    const locale = localeMatch?.[1];
+    if (!locale) return;
+    const onLocalizedLink = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      const link = target?.closest('a[href]') as HTMLAnchorElement | null;
+      if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const href = link.getAttribute('href') || '';
+      if (!href.startsWith('/') || href.startsWith('//') || href.startsWith('/admin') || href.startsWith('/api') || href.startsWith('/katalog-ozel') || href.startsWith('/en/') || href.startsWith('/ar/')) return;
+      event.preventDefault();
+      const next = '/' + locale + (href === '/' ? '/' : href);
+      window.history.pushState({}, '', next);
+      setPath(next);
+      window.scrollTo({top:0,behavior:'smooth'});
+    };
+    document.addEventListener('click', onLocalizedLink);
+    return () => document.removeEventListener('click', onLocalizedLink);
+  }, [localeMatch?.[1]]);
+
+  useEffect(() => {
     const locale = localeMatch?.[1] || language || 'tr';
     document.documentElement.lang = locale === 'ar' ? 'ar' : locale === 'en' ? 'en' : 'tr';
     document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
