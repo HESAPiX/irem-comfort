@@ -16,7 +16,9 @@ const waText:Record<Language,string>={
  ar:'مرحباً إيريم كومفورت، أود الحصول على معلومات وعرض سعر للبيع بالجملة الدولي.'
 };
 export const InternationalWholesalePage:React.FC<{onAdminClick?:()=>void;openLegal?:(d:any)=>void}>=()=>{
- const {language,collectionItems}=useAppImages();const lang:Language=language||'tr';const t=copy[lang];
+ const {language,collectionItems}=useAppImages();const lang:Language=language||'tr';const t={...copy[lang],...(customCopy[lang]||{})};
+ const [customCopy,setCustomCopy]=useState<Record<string,any>>({});
+ useEffect(()=>{fetch('/api/international/content').then(r=>r.json()).then(d=>{if(d?.success&&d.content)setCustomCopy(d.content)}).catch(()=>{})},[]);
  const [form,setForm]=useState({name:'',email:'',phone:'',country:'',message:''});const [status,setStatus]=useState('');const [busy,setBusy]=useState(false);
  const featured=useMemo(()=>collectionItems.filter(x=>x.isFeatured).slice(0,6),[collectionItems]);
  const whatsapp='https://wa.me/'+WA+'?text='+encodeURIComponent(waText[lang]);
