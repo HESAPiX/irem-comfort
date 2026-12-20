@@ -72,7 +72,7 @@ function MainAppContent() {
   if (routePath === '/') content = <HomePage {...shared}/>;
   else if (routePath === '/koleksiyonlar') content = <CollectionLandingPage {...shared}/>;
   else if (routePath === '/urunler') content = <SitePageShell title="Kadın comfort ürün koleksiyonu" eyebrow="ÜRÜNLER" intro="Mağazanız için model, renk ve konfor seçeneklerini inceleyin." activePath="/urunler" {...shared}><ProductsPage onBackToHome={()=>navigate('/')} onInquireProduct={()=>navigate('/toptan-satis')}/></SitePageShell>;
-  else if (routePath.startsWith('/urunler/')) content = <ProductDetailPage productId={decodeURIComponent(path.split('/').slice(2).join('/'))} {...shared}/>;
+  else if (routePath.startsWith('/urunler/')) content = <ProductDetailPage productId={decodeURIComponent(routePath.split('/').slice(2).join('/'))} {...shared}/>;
   else if (routePath === '/markamiz') content = <BrandPage {...shared}/>;
   else if (routePath === '/musterilerimiz') content = <CustomersPage {...shared}/>;
   else if (routePath === '/toptan-satis') content = <WholesalePage {...shared}/>;
