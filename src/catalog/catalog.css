@@ -146,3 +146,7 @@
  .ic-catalog:not(.viewer-shell) .collection-grid{grid-template-columns:1fr;}
  .ic-catalog:not(.viewer-shell) .section-head{align-items:start;flex-direction:column;}
 }
+
+/* Match shared site header spacing on archive pages; keep the PDF viewer full-screen. */
+.ic-catalog > main:not(.viewer-shell){padding-top:118px}
+@media(max-width:767px){.ic-catalog > main:not(.viewer-shell){padding-top:124px}}
