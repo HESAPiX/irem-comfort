@@ -101,7 +101,7 @@ export class KnowledgeEngine {
       const iName = (item.name || '').toLowerCase();
       const iDesc = (item.description || '').toLowerCase();
       const iCat = (item.category || '').toLowerCase();
-      const content = `${item.name || ''}. ${item.subtitle || ''}. Kategori: ${item.category || ''}. ${item.tagline || ''}. ${item.description || ''}. Malzemeler: ${materialsStr}. Özellikler: ${featuresStr}. Renkler: ${colorsStr}. Ebat/Numara: ${item.dimensions || ''}.`;
+      const content = `${item.name || ''}. Model kodu: ${item.modelCode || ''}. Ana taban koleksiyonu: ${item.collectionGroup || ''}. Alt koleksiyon: ${item.subCollection || ''}. ${item.subtitle || ''}. Kategori: ${item.category || ''}. ${item.tagline || ''}. ${item.description || ''}. Malzemeler: ${materialsStr}. Özellikler: ${featuresStr}. Renkler: ${colorsStr}. Ebat/Numara: ${item.dimensions || ''}.`;
 
       const isWideFoot = iDesc.includes('tarak') || iDesc.includes('cırt') || iName.includes('geniş');
       const isSabo = iCat.includes('sabo') || iName.includes('sabo');
@@ -115,6 +115,9 @@ export class KnowledgeEngine {
         keywords: [
           iName,
           iCat,
+          (item.modelCode || '').toLowerCase(),
+          (item.collectionGroup || '').toLowerCase(),
+          (item.subCollection || '').toLowerCase(),
           ...(Array.isArray(item.materials) ? item.materials.filter(Boolean).map(m => (m || '').toLowerCase()) : []),
           ...(Array.isArray(item.features) ? item.features.filter(Boolean).map(f => (f || '').toLowerCase()) : []),
           ...(isWideFoot ? ['taraklı', 'geniş', 'ödem', 'cırt cırtlı'] : []),
@@ -123,6 +126,9 @@ export class KnowledgeEngine {
         ],
         metadata: {
           productId: item.id,
+          modelCode: item.modelCode,
+          collectionGroup: item.collectionGroup,
+          subCollection: item.subCollection,
           categoryName: item.category,
           colors: item.colors?.map(c => c.name),
           features: item.features,
