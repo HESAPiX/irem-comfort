@@ -142,7 +142,7 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
 
   // Handle sending a user message
   const sendMessage = useCallback((text: string, image?: { data: string; mimeType: string; preview: string }) => {
-    if (!text || typeof text !== 'string' || !text.trim()) return;
+    if ((!text || typeof text !== 'string' || !text.trim()) && !image) return;
 
     // Check if user explicitly wants human support
     const lower = (text || '').toLowerCase();
@@ -177,6 +177,7 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
 
     // If Human Operator is connected, AI stays silent!
     if (crmRecord.isHumanOperatorActive) {
+      setIsTyping(false);
       return;
     }
 
