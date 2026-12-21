@@ -19,6 +19,7 @@ interface ConversationContextType {
   activeProduct: CollectionItem | null;
   viewedProducts: CollectionItem[];
   messages: ConversationMessage[];
+  isTyping: boolean;
   proactiveBubbleText: string | null;
   behaviourState: VisitorBehaviourState;
   crmRecord: VisitorCrmRecord;
@@ -32,7 +33,7 @@ interface ConversationContextType {
   openChatWithPrompt: (promptText: string) => void;
   setActiveProduct: (item: CollectionItem | null) => void;
   recordProductView: (item: CollectionItem) => void;
-  sendMessage: (text: string) => void;
+  sendMessage: (text: string, image?: { data: string; mimeType: string; preview: string }) => void;
   dismissProactiveBubble: () => void;
   clearConversation: () => void;
   openHumanSupportModal: () => void;
@@ -77,6 +78,7 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
   const [activeProduct, setActiveProductState] = useState<CollectionItem | null>(null);
   const [viewedProducts, setViewedProducts] = useState<CollectionItem[]>([]);
   const [messages, setMessages] = useState<ConversationMessage[]>([INITIAL_WELCOME_MSG]);
+  const [isTyping, setIsTyping] = useState(false);
   const [proactiveBubbleText, setProactiveBubbleText] = useState<string | null>(null);
   const [proactiveTriggered, setProactiveTriggered] = useState(false);
   const [isHumanSupportModalOpen, setIsHumanSupportModalOpen] = useState(false);
@@ -139,7 +141,7 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
   const checkAndShowBetaNotice = useCallback(() => {}, []);
 
   // Handle sending a user message
-  const sendMessage = useCallback((text: string) => {
+  const sendMessage = useCallback((text: string, image?: { data: string; mimeType: string; preview: string }) => {
     if (!text || typeof text !== 'string' || !text.trim()) return;
 
     // Check if user explicitly wants human support
@@ -152,12 +154,14 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
     const userMsg: ConversationMessage = {
       id: `user-${Date.now()}`,
       sender: 'visitor',
-      text,
+      text: image ? (text || 'Bu fotoğraftaki modele benzer ürünleri bul.') : text,
+      imagePreview: image?.preview,
       timestamp: userMsgTime
     };
 
     const newMessages = [...messages, userMsg];
     setMessages(newMessages);
+    setIsTyping(true);
     setProactiveBubbleText(null);
 
     // Log user message to conversationLogger
@@ -180,7 +184,7 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
     const sessionContext: ConversationContextState = {
       activeProduct,
       viewedProducts,
-      currentPage: window.location.hash || 'home',
+      currentPage: window.location.pathname + window.location.search,
       previousQuestion: messages.length > 0 ? messages[messages.length - 1].text : null,
       conversationHistory: newMessages,
       shoppingInterest: activeProduct ? activeProduct.category : null
@@ -203,7 +207,8 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
             contact: contactData,
             craftsmanship: (craftsmanshipSteps || []).slice(0,8),
             language,
-            messages: newMessages.slice(-12)
+            messages: newMessages.slice(-12),
+            image: image ? { mimeType: image.mimeType, data: image.data } : undefined
           })
         });
         const aiData = await aiRes.json().catch(() => null);
@@ -212,6 +217,7 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
             id: `msg-${Date.now()}`,
             sender: 'assistant',
             text: String(aiData.text),
+            responseTimeMs: Number(aiData.responseTimeMs || 0),
             timestamp: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
             confidenceLevel: 'High',
             confidenceScore: 96,
@@ -257,10 +263,14 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
 
       const fullHistory = [...newMessages, assistantReply];
       setMessages(fullHistory);
+      setIsTyping(false);
+      if (aiData?.action?.type === 'filter_products' && aiData.action.url) {
+        window.setTimeout(() => { window.location.href = aiData.action.url; }, 900);
+      }
       conversationLogger.logAssistantResponse(sessionId, assistantReply, undefined, undefined, window.location.pathname || 'home', activeProduct);
       crmService.updateRecord({ conversationHistory: fullHistory });
       if (!isOpen) setHasUnread(true);
-    }, 120);
+    }, 0);
   }, [activeProduct, viewedProducts, messages, isOpen, crmRecord.isHumanOperatorActive, sessionId, collectionItems, faqItems, contactData, craftsmanshipSteps, language]);
 
   // Proactive greeting trigger: 20 seconds after landing if visitor hasn't opened chat
@@ -357,6 +367,7 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
         activeProduct,
         viewedProducts,
         messages,
+        isTyping,
         proactiveBubbleText,
         behaviourState,
         crmRecord,
