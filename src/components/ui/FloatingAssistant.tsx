@@ -302,7 +302,7 @@ export const FloatingAssistant: React.FC = () => {
                             {/* Card Action Buttons */}
                             <div className="flex items-center gap-1.5 pt-1 border-t border-slate-100">
                               <button
-                                onClick={() => recordProductView(card.product)}
+                                onClick={() => { recordProductView(card.product); window.location.href = '/urunler/' + encodeURIComponent(card.product.id); }}
                                 className="flex-1 py-1 px-2 bg-slate-100 hover:bg-[#082C6C] hover:text-white text-slate-800 rounded-md font-bold text-[10px] flex items-center justify-center gap-1 transition-colors cursor-pointer"
                               >
                                 <Eye className="w-3 h-3" />

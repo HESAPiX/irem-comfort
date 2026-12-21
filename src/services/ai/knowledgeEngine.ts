@@ -101,7 +101,7 @@ export class KnowledgeEngine {
       const iName = (item.name || '').toLowerCase();
       const iDesc = (item.description || '').toLowerCase();
       const iCat = (item.category || '').toLowerCase();
-      const content = `${item.name || ''}. ${item.subtitle || ''}. Kategori: ${item.category || ''}. ${item.tagline || ''}. ${item.description || ''}. Malzemeler: ${materialsStr}. Özellikler: ${featuresStr}. Renkler: ${colorsStr}. Ebat/Numara: ${item.dimensions || ''}.`;
+      const content = `${item.name || ''}. Model kodu: ${item.modelCode || ''}. Ana taban koleksiyonu: ${item.collectionGroup || ''}. Alt koleksiyon: ${item.subCollection || ''}. ${item.subtitle || ''}. Kategori: ${item.category || ''}. ${item.tagline || ''}. ${item.description || ''}. Malzemeler: ${materialsStr}. Özellikler: ${featuresStr}. Renkler: ${colorsStr}. Ebat/Numara: ${item.dimensions || ''}.`;
 
       const isWideFoot = iDesc.includes('tarak') || iDesc.includes('cırt') || iName.includes('geniş');
       const isSabo = iCat.includes('sabo') || iName.includes('sabo');
@@ -115,6 +115,9 @@ export class KnowledgeEngine {
         keywords: [
           iName,
           iCat,
+          (item.modelCode || '').toLowerCase(),
+          (item.collectionGroup || '').toLowerCase(),
+          (item.subCollection || '').toLowerCase(),
           ...(Array.isArray(item.materials) ? item.materials.filter(Boolean).map(m => (m || '').toLowerCase()) : []),
           ...(Array.isArray(item.features) ? item.features.filter(Boolean).map(f => (f || '').toLowerCase()) : []),
           ...(isWideFoot ? ['taraklı', 'geniş', 'ödem', 'cırt cırtlı'] : []),
@@ -123,6 +126,9 @@ export class KnowledgeEngine {
         ],
         metadata: {
           productId: item.id,
+          modelCode: item.modelCode,
+          collectionGroup: item.collectionGroup,
+          subCollection: item.subCollection,
           categoryName: item.category,
           colors: item.colors?.map(c => c.name),
           features: item.features,
@@ -181,18 +187,8 @@ export class KnowledgeEngine {
       indexedAt: timestamp
     });
 
-    // 5. Index Shipping & Wholesale Rules
-    documents.push({
-      id: 'doc-shipping-wholesale-policy',
-      category: 'policy_legal',
-      title: 'Kargo, Teslimat Süresi ve Toptan Sipariş Koşulları',
-      content: 'Toptan siparişlerde standart seri paketimiz 8 veya 10 çiftten oluşmaktadır (36-41 numara arası). Perakende ve toptan kargo gönderimleri anlaşmalı kargo firmaları ile Manisa atölyemizden 1-3 iş günü içerisinde sevk edilir. Ürünlerde imalat hatasına karşı %100 değişim ve iade garantisi mevcuttur.',
-      keywords: ['kargo', 'teslimat', 'süresi', 'toptan', 'seri', 'kutu', 'değişim', 'iade', 'garanti', '1-3 iş günü'],
-      metadata: {
-        sectionUrl: `#sss`
-      },
-      indexedAt: timestamp
-    });
+    // Shipping and wholesale terms are indexed from the editable FAQ records above.
+    // Do not inject static delivery/return claims that may contradict current admin settings.
 
     // 6. Index Hero & Brand Intro
     documents.push({

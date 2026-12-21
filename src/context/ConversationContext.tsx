@@ -6,6 +6,8 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { CollectionItem } from '../types';
+import { useAppImages } from './ImageContext';
+import { COLLECTION_ITEMS } from '../constants/data';
 import { conversationEngine, ConversationMessage, ConversationContextState } from '../services/ai/conversationEngine';
 import { visitorBehaviourEngine, VisitorBehaviourState } from '../services/ai/visitorBehaviourEngine';
 import { crmService, VisitorCrmRecord } from '../services/crmService';
@@ -60,6 +62,7 @@ const INITIAL_WELCOME_MSG: ConversationMessage = {
 };
 
 export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const { collectionItems, faqItems, contactData, craftsmanshipSteps, language } = useAppImages();
   const [sessionId] = useState<string>(() => {
     let id = sessionStorage.getItem('ic_cms_session_id');
     if (!id) {
@@ -78,6 +81,16 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
   const [proactiveTriggered, setProactiveTriggered] = useState(false);
   const [isHumanSupportModalOpen, setIsHumanSupportModalOpen] = useState(false);
   const [lowConfidenceStreak, setLowConfidenceStreak] = useState(0);
+  useEffect(() => {
+    if (messages.length !== 1 || messages[0]?.id !== 'welcome-0') return;
+    const welcome = language === 'en'
+      ? { ...INITIAL_WELCOME_MSG, text: "Hello 👋 I'm İrem Comfort's digital product advisor. I can help you explore our leather slippers, sandals, collections and wholesale options. What are you looking for?", actionButtons: [{label:'Explore collections',type:'quick_reply' as const,payload:'Show me the collections.'},{label:'Wholesale information',type:'quick_reply' as const,payload:'I would like wholesale information.'},{label:'Talk to a person',type:'quick_reply' as const,payload:'I would like to speak with a representative.'}] }
+      : language === 'ar'
+      ? { ...INITIAL_WELCOME_MSG, text: "مرحباً 👋 أنا المساعد الرقمي لمنتجات İrem Comfort. يمكنني مساعدتك في استكشاف النعال الجلدية والصنادل والمجموعات وخيارات البيع بالجملة. ما الذي تبحث عنه؟", actionButtons: [{label:'استكشف المجموعات',type:'quick_reply' as const,payload:'اعرض لي المجموعات.'},{label:'معلومات البيع بالجملة',type:'quick_reply' as const,payload:'أريد معلومات عن البيع بالجملة.'},{label:'التحدث إلى ممثل',type:'quick_reply' as const,payload:'أريد التحدث إلى أحد ممثلي الشركة.'}] }
+      : INITIAL_WELCOME_MSG;
+    setMessages([welcome]);
+  }, [language]);
+
 
   const [behaviourState, setBehaviourState] = useState<VisitorBehaviourState>(visitorBehaviourEngine.getBehaviourState());
   const [crmRecord, setCrmRecord] = useState<VisitorCrmRecord>(crmService.getActiveRecord());
@@ -148,7 +161,7 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
     setProactiveBubbleText(null);
 
     // Log user message to conversationLogger
-    conversationLogger.logVisitorMessage(sessionId, text, window.location.hash || 'home', activeProduct);
+    conversationLogger.logVisitorMessage(sessionId, text, window.location.pathname || '/', activeProduct);
 
     // Update Visitor Behaviour Engine & CRM
     const updatedBehaviour = visitorBehaviourEngine.recordUserQuery(text);
@@ -176,6 +189,7 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
     setTimeout(async () => {
       let assistantReply: ConversationMessage | null = null;
       try {
+        const catalogForAi = (collectionItems?.length ? collectionItems : COLLECTION_ITEMS).slice(0, 80);
         const productsForAi = (activeProduct ? [activeProduct, ...viewedProducts] : viewedProducts).slice(0, 8);
         const aiRes = await fetch('/api/assistant/chat', {
           method: 'POST',
@@ -184,7 +198,12 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
             page: window.location.pathname,
             activeProduct,
             products: productsForAi,
-            messages: newMessages.slice(-10)
+            catalog: catalogForAi,
+            faqs: (faqItems || []).filter((f:any)=>f.isActive!==false).slice(0,30),
+            contact: contactData,
+            craftsmanship: (craftsmanshipSteps || []).slice(0,8),
+            language,
+            messages: newMessages.slice(-12)
           })
         });
         const aiData = await aiRes.json().catch(() => null);
@@ -242,7 +261,7 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
       crmService.updateRecord({ conversationHistory: fullHistory });
       if (!isOpen) setHasUnread(true);
     }, 120);
-  }, [activeProduct, viewedProducts, messages, isOpen, crmRecord.isHumanOperatorActive, sessionId]);
+  }, [activeProduct, viewedProducts, messages, isOpen, crmRecord.isHumanOperatorActive, sessionId, collectionItems, faqItems, contactData, craftsmanshipSteps, language]);
 
   // Proactive greeting trigger: 20 seconds after landing if visitor hasn't opened chat
   useEffect(() => {

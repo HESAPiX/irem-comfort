@@ -9,7 +9,7 @@ import {Search,SlidersHorizontal,Ruler,ArrowUpRight,Layers3,X,ShoppingBag} from 
 import {addToWholesaleCart} from '../../utils/wholesaleCart';
 
 interface ProductsPageProps{onBackToHome:()=>void;onInquireProduct:(productName:string)=>void;onAddToQuote?:(item:CollectionItem,color?:string)=>void;}
-const groupOf=(p:CollectionItem)=>p.collectionGroup?.trim()||(p.category?.toLowerCase().includes('sandalet')?'Sandalet Koleksiyonu':p.category?.toLowerCase().includes('sabo')?'Sabo Koleksiyonu':'Terlik Koleksiyonu');
+const groupOf=(p:CollectionItem)=>{if(p.collectionGroup?.trim())return p.collectionGroup.trim();const code=String(p.modelCode||p.id||'').match(/(?:^|[^0-9])(\d{3,5})(?:[^0-9]|$)/)?.[1];return code?`${code} Taban`:p.category?.toLowerCase().includes('sandalet')?'Sandalet Koleksiyonu':p.category?.toLowerCase().includes('sabo')?'Sabo Koleksiyonu':'Terlik Koleksiyonu'};
 const subOf=(p:CollectionItem)=>p.subCollection?.trim()||p.category||'Sezon Seçkisi';
 export const ProductsPage:React.FC<ProductsPageProps>=({onBackToHome,onInquireProduct})=>{
  const{images,collectionItems,t,language}=useAppImages();const items=collectionItems?.length?collectionItems:COLLECTION_ITEMS;

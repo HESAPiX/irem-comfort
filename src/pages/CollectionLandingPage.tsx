@@ -5,7 +5,7 @@ import {useAppImages} from '../context/ImageContext';
 import {COLLECTION_ITEMS} from '../constants/data';
 import {FaqSection} from '../components/sections/FaqSection';
 
-const inferGroup=(p:any)=>p.collectionGroup?.trim()||(p.category?.toLowerCase().includes('sandalet')?'Sandalet Koleksiyonu':p.category?.toLowerCase().includes('sabo')?'Sabo Koleksiyonu':'Terlik Koleksiyonu');
+const inferGroup=(p:any)=>{if(p.collectionGroup?.trim())return p.collectionGroup.trim();const code=String(p.modelCode||p.id||'').match(/(?:^|[^0-9])(\d{3,5})(?:[^0-9]|$)/)?.[1];return code?`${code} Taban`:p.category?.toLowerCase().includes('sandalet')?'Sandalet Koleksiyonu':p.category?.toLowerCase().includes('sabo')?'Sabo Koleksiyonu':'Terlik Koleksiyonu'};
 export const CollectionLandingPage:React.FC<{onAdminClick?:()=>void;openLegal?:(d:any)=>void}>=({onAdminClick,openLegal})=>{
  const{collectionItems,images}=useAppImages();const items=collectionItems?.length?collectionItems:COLLECTION_ITEMS;
  const [views,setViews]=useState<Record<string,number>>({});
