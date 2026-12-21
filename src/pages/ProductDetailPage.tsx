@@ -1,4 +1,4 @@
-import React,{useMemo,useState} from 'react';
+import React,{useEffect,useMemo,useState} from 'react';
 import {ArrowLeft,Check,Share2,MessageCircle,ChevronLeft,ChevronRight,Clock3,Info,Store} from 'lucide-react';
 import {useAppImages} from '../context/ImageContext';
 import {COLLECTION_ITEMS} from '../constants/data';
@@ -9,6 +9,7 @@ export const ProductDetailPage:React.FC<{productId:string;onAdminClick?:()=>void
  const {collectionItems,images}=useAppImages();
  const item=(collectionItems?.length?collectionItems:COLLECTION_ITEMS).find(x=>x.id===productId);
  const [color,setColor]=useState(0),[photo,setPhoto]=useState(0),[size,setSize]=useState(''),[copied,setCopied]=useState(false);
+ useEffect(()=>{if(!item)return;try{const key='irem_product_viewed_'+productId;if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1');fetch('/api/product-views/'+encodeURIComponent(productId),{method:'POST',keepalive:true}).catch(()=>{})}catch{}},[productId,item?.id]);
  const activeColor=item?.colors?.[color];
  const gallery=useMemo(()=>{if(!item)return[];const c=item.colors?.[color];const list=c?.images?.length?c.images:[c?.image].filter(Boolean) as string[];const base=images.collectionImages[item.id]?.image||item.image;return [...new Set([...list,...(base?[base]:[]),...(images.collectionImages[item.id]?.secondaryImage?[images.collectionImages[item.id].secondaryImage]:[])])]},[item,color,images]);
  if(!item)return <SitePageShell title="Ürün bulunamadı" activePath="/urunler" showHero={false} onAdminClick={onAdminClick} legal={{open:openLegal!}}><div className="max-w-7xl mx-auto p-12"><a href="/urunler">Ürünlere dön</a></div></SitePageShell>;
