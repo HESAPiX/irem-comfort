@@ -6,6 +6,8 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { CollectionItem } from '../types';
+import { useAppImages } from './ImageContext';
+import { COLLECTION_ITEMS } from '../constants/data';
 import { conversationEngine, ConversationMessage, ConversationContextState } from '../services/ai/conversationEngine';
 import { visitorBehaviourEngine, VisitorBehaviourState } from '../services/ai/visitorBehaviourEngine';
 import { crmService, VisitorCrmRecord } from '../services/crmService';
@@ -60,6 +62,7 @@ const INITIAL_WELCOME_MSG: ConversationMessage = {
 };
 
 export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const { collectionItems, faqItems, contactData, craftsmanshipSteps, language } = useAppImages();
   const [sessionId] = useState<string>(() => {
     let id = sessionStorage.getItem('ic_cms_session_id');
     if (!id) {
@@ -176,6 +179,7 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
     setTimeout(async () => {
       let assistantReply: ConversationMessage | null = null;
       try {
+        const catalogForAi = (collectionItems?.length ? collectionItems : COLLECTION_ITEMS).slice(0, 80);
         const productsForAi = (activeProduct ? [activeProduct, ...viewedProducts] : viewedProducts).slice(0, 8);
         const aiRes = await fetch('/api/assistant/chat', {
           method: 'POST',
@@ -184,7 +188,12 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
             page: window.location.pathname,
             activeProduct,
             products: productsForAi,
-            messages: newMessages.slice(-10)
+            catalog: catalogForAi,
+            faqs: (faqItems || []).filter((f:any)=>f.isActive!==false).slice(0,30),
+            contact: contactData,
+            craftsmanship: (craftsmanshipSteps || []).slice(0,8),
+            language,
+            messages: newMessages.slice(-12)
           })
         });
         const aiData = await aiRes.json().catch(() => null);
@@ -242,7 +251,7 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
       crmService.updateRecord({ conversationHistory: fullHistory });
       if (!isOpen) setHasUnread(true);
     }, 120);
-  }, [activeProduct, viewedProducts, messages, isOpen, crmRecord.isHumanOperatorActive, sessionId]);
+  }, [activeProduct, viewedProducts, messages, isOpen, crmRecord.isHumanOperatorActive, sessionId, collectionItems, faqItems, contactData, craftsmanshipSteps, language]);
 
   // Proactive greeting trigger: 20 seconds after landing if visitor hasn't opened chat
   useEffect(() => {
