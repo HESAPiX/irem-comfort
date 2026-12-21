@@ -81,6 +81,16 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
   const [proactiveTriggered, setProactiveTriggered] = useState(false);
   const [isHumanSupportModalOpen, setIsHumanSupportModalOpen] = useState(false);
   const [lowConfidenceStreak, setLowConfidenceStreak] = useState(0);
+  useEffect(() => {
+    if (messages.length !== 1 || messages[0]?.id !== 'welcome-0') return;
+    const welcome = language === 'en'
+      ? { ...INITIAL_WELCOME_MSG, text: "Hello 👋 I'm İrem Comfort's digital product advisor. I can help you explore our leather slippers, sandals, collections and wholesale options. What are you looking for?", actionButtons: [{label:'Explore collections',type:'quick_reply' as const,payload:'Show me the collections.'},{label:'Wholesale information',type:'quick_reply' as const,payload:'I would like wholesale information.'},{label:'Talk to a person',type:'quick_reply' as const,payload:'I would like to speak with a representative.'}] }
+      : language === 'ar'
+      ? { ...INITIAL_WELCOME_MSG, text: "مرحباً 👋 أنا المساعد الرقمي لمنتجات İrem Comfort. يمكنني مساعدتك في استكشاف النعال الجلدية والصنادل والمجموعات وخيارات البيع بالجملة. ما الذي تبحث عنه؟", actionButtons: [{label:'استكشف المجموعات',type:'quick_reply' as const,payload:'اعرض لي المجموعات.'},{label:'معلومات البيع بالجملة',type:'quick_reply' as const,payload:'أريد معلومات عن البيع بالجملة.'},{label:'التحدث إلى ممثل',type:'quick_reply' as const,payload:'أريد التحدث إلى أحد ممثلي الشركة.'}] }
+      : INITIAL_WELCOME_MSG;
+    setMessages([welcome]);
+  }, [language]);
+
 
   const [behaviourState, setBehaviourState] = useState<VisitorBehaviourState>(visitorBehaviourEngine.getBehaviourState());
   const [crmRecord, setCrmRecord] = useState<VisitorCrmRecord>(crmService.getActiveRecord());
@@ -151,7 +161,7 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
     setProactiveBubbleText(null);
 
     // Log user message to conversationLogger
-    conversationLogger.logVisitorMessage(sessionId, text, window.location.hash || 'home', activeProduct);
+    conversationLogger.logVisitorMessage(sessionId, text, window.location.pathname || '/', activeProduct);
 
     // Update Visitor Behaviour Engine & CRM
     const updatedBehaviour = visitorBehaviourEngine.recordUserQuery(text);
