@@ -181,18 +181,8 @@ export class KnowledgeEngine {
       indexedAt: timestamp
     });
 
-    // 5. Index Shipping & Wholesale Rules
-    documents.push({
-      id: 'doc-shipping-wholesale-policy',
-      category: 'policy_legal',
-      title: 'Kargo, Teslimat Süresi ve Toptan Sipariş Koşulları',
-      content: 'Toptan siparişlerde standart seri paketimiz 8 veya 10 çiftten oluşmaktadır (36-41 numara arası). Perakende ve toptan kargo gönderimleri anlaşmalı kargo firmaları ile Manisa atölyemizden 1-3 iş günü içerisinde sevk edilir. Ürünlerde imalat hatasına karşı %100 değişim ve iade garantisi mevcuttur.',
-      keywords: ['kargo', 'teslimat', 'süresi', 'toptan', 'seri', 'kutu', 'değişim', 'iade', 'garanti', '1-3 iş günü'],
-      metadata: {
-        sectionUrl: `#sss`
-      },
-      indexedAt: timestamp
-    });
+    // Shipping and wholesale terms are indexed from the editable FAQ records above.
+    // Do not inject static delivery/return claims that may contradict current admin settings.
 
     // 6. Index Hero & Brand Intro
     documents.push({
