@@ -5,7 +5,7 @@ import { CONTACT_DATA } from '../../constants/data';
 import { HumanSupportHandoverModal } from './HumanSupportHandoverModal';
 import { ConversationRatingModal } from './ConversationRatingModal';
 import { 
-  MessageSquare, X, Send, Bot, Sparkles, 
+  MessageSquare, X, Send, Bot, Sparkles, Paperclip, 
   ExternalLink, Phone, ShieldCheck, ChevronDown, 
   Trash2, Layers, Tag, ArrowRight, CornerDownLeft,
   Scale, Eye, CheckCircle, Star, UserCheck, Headset,
@@ -18,6 +18,7 @@ export const FloatingAssistant: React.FC = () => {
     hasUnread,
     activeProduct,
     messages,
+    isTyping,
     proactiveBubbleText,
     crmRecord,
     isHumanSupportModalOpen,
@@ -35,6 +36,9 @@ export const FloatingAssistant: React.FC = () => {
   } = useConversation();
 
   const [input, setInput] = useState('');
+  const [selectedImage, setSelectedImage] = useState<{data:string;mimeType:string;preview:string}|null>(null);
+  const [imageBusy, setImageBusy] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -68,9 +72,10 @@ export const FloatingAssistant: React.FC = () => {
 
   const handleSend = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!input.trim()) return;
-    sendMessage(input);
+    if (!input.trim() && !selectedImage) return;
+    sendMessage(input, selectedImage || undefined);
     setInput('');
+    setSelectedImage(null);
   };
 
   const handleQuickAction = (payload: string) => {
@@ -266,7 +271,9 @@ export const FloatingAssistant: React.FC = () => {
                         : 'bg-white text-slate-800 rounded-bl-none border border-slate-200 shadow-sm'
                     }`}
                   >
+                    {msg.imagePreview && <img src={msg.imagePreview} alt="Yüklenen ürün fotoğrafı" className="mb-2 max-h-40 max-w-full rounded-lg object-contain"/>}
                     <p className="whitespace-pre-line font-medium">{msg.text}</p>
+                    {msg.sender === 'assistant' && msg.responseTimeMs ? <div className="mt-2 text-[9px] text-slate-400">Yanıt süresi: {(msg.responseTimeMs / 1000).toFixed(1)} sn</div> : null}
 
                     {/* Volume 2C: Smart Product Cards (Max 3) */}
                     {msg.smartProductCards && msg.smartProductCards.length > 0 && (
@@ -422,6 +429,7 @@ export const FloatingAssistant: React.FC = () => {
                   </span>
                 </div>
               ))}
+              {isTyping && <div className="flex items-start"><div className="rounded-2xl rounded-bl-none border border-slate-200 bg-white px-4 py-3 shadow-sm"><div className="flex items-center gap-1"><span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-500 [animation-delay:-.3s]"/><span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-500 [animation-delay:-.15s]"/><span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-500"/></div></div></div>}
               <div ref={messagesEndRef} />
             </div>
 
@@ -455,6 +463,8 @@ export const FloatingAssistant: React.FC = () => {
 
             {/* Input Form */}
             <form onSubmit={handleSend} className="p-3 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
+              <input ref={imageInputRef} type="file" accept="image/*" className="hidden" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>7*1024*1024){alert('Lütfen 7 MB altında bir fotoğraf seçin.');e.target.value='';return;}setImageBusy(true);try{const data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=reject;reader.readAsDataURL(file)});const comma=data.indexOf(',');setSelectedImage({data:data.slice(comma+1),mimeType:file.type||'image/jpeg',preview:data});}catch{alert('Fotoğraf okunamadı.');}finally{setImageBusy(false);e.target.value='';}}}/>
+              <button type="button" onClick={()=>imageInputRef.current?.click()} disabled={imageBusy||isTyping} className="w-10 h-10 rounded-xl border border-slate-200 text-slate-600 flex items-center justify-center shrink-0" title="Fotoğraf yükle"><Paperclip className="w-4 h-4"/></button>
               <input
                 type="text"
                 value={input}
@@ -464,7 +474,7 @@ export const FloatingAssistant: React.FC = () => {
               />
               <button
                 type="submit"
-                disabled={!input.trim()}
+                disabled={!input.trim() && !selectedImage || isTyping}
                 className="w-10 h-10 bg-[#062050] hover:bg-[#082C6C] disabled:opacity-40 text-amber-300 rounded-xl flex items-center justify-center transition-all cursor-pointer shadow-md shrink-0 border border-amber-300/30 active:scale-95"
                 title="Mesaj Gönder"
               >

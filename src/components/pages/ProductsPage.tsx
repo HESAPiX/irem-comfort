@@ -17,12 +17,13 @@ export const ProductsPage:React.FC<ProductsPageProps>=({onBackToHome,onInquirePr
  const [selectedGroup,setSelectedGroup]=useState(params.get('koleksiyon')||'Tümü');
  const [selectedSub,setSelectedSub]=useState(params.get('alt')||'Tümü');
  const [selectedCategory,setSelectedCategory]=useState('Tümü');
- const [search,setSearch]=useState('');const[activeItem,setActiveItem]=useState<CollectionItem|null>(null);const[initialColor,setInitialColor]=useState<string|undefined>();const[guide,setGuide]=useState(false);const[cartCount,setCartCount]=useState(0);
+ const selectedIds=params.get('secili')?.split(',').filter(Boolean)||[];
+ const [search,setSearch]=useState(params.get('ara')||'');const[activeItem,setActiveItem]=useState<CollectionItem|null>(null);const[initialColor,setInitialColor]=useState<string|undefined>();const[guide,setGuide]=useState(false);const[cartCount,setCartCount]=useState(0);
  const groups=useMemo(()=>Array.from(new Set(items.map(groupOf))),[items]);
  const subs=useMemo(()=>Array.from(new Set(items.filter(p=>selectedGroup==='Tümü'||groupOf(p)===selectedGroup).map(subOf))),[items,selectedGroup]);
  const categories=useMemo(()=>Array.from(new Set(items.filter(p=>selectedGroup==='Tümü'||groupOf(p)===selectedGroup).map(p=>p.category).filter(Boolean))),[items,selectedGroup]);
  useEffect(()=>{const load=()=>{try{setCartCount(JSON.parse(localStorage.getItem('irem_wholesale_quote_cart')||'[]').reduce((n:number,x:any)=>n+(x.quantity||0),0))}catch{setCartCount(0)}};load();window.addEventListener('wholesale-cart-updated',load);return()=>window.removeEventListener('wholesale-cart-updated',load)},[]);
- const filtered=useMemo(()=>items.filter(p=>(selectedGroup==='Tümü'||groupOf(p)===selectedGroup)&&(selectedSub==='Tümü'||subOf(p)===selectedSub)&&(selectedCategory==='Tümü'||p.category===selectedCategory)&&(!search.trim()||[p.name,p.subtitle,p.description,p.category,groupOf(p),subOf(p)].some(v=>(v||'').toLowerCase().includes(search.toLowerCase().trim())))),[items,selectedGroup,selectedSub,selectedCategory,search]);
+ const filtered=useMemo(()=>items.filter(p=>(!selectedIds.length||selectedIds.includes(String(p.id)))&&(selectedGroup==='Tümü'||groupOf(p)===selectedGroup)&&(selectedSub==='Tümü'||subOf(p)===selectedSub)&&(selectedCategory==='Tümü'||p.category===selectedCategory)&&(!search.trim()||[p.name,p.modelCode,p.subtitle,p.description,p.category,groupOf(p),subOf(p),...(p.features||[]),...(p.materials||[])].some(v=>String(v||'').toLocaleLowerCase('tr-TR').includes(search.toLocaleLowerCase('tr-TR').trim())))),[items,selectedGroup,selectedSub,selectedCategory,search,selectedIds.join(',')]);
  const reset=()=>{setSelectedGroup('Tümü');setSelectedSub('Tümü');setSelectedCategory('Tümü');setSearch('')};
  return <div className="bg-[#f7f6f2] text-[#10294b] px-4 sm:px-7 lg:px-10 py-8 sm:py-12">
   <div className="max-w-[1440px] mx-auto">

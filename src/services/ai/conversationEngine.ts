@@ -21,6 +21,8 @@ export interface ConversationMessage {
   sender: 'visitor' | 'assistant' | 'admin' | 'system';
   text: string;
   timestamp: string;
+  responseTimeMs?: number;
+  imagePreview?: string;
   confidenceLevel?: 'High' | 'Medium' | 'Low';
   confidenceScore?: number;
   matchedProduct?: CollectionItem;

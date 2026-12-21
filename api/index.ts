@@ -3882,49 +3882,66 @@ app.post("/api/reset-password", resetHandler);
 // Free-tier Gemini conversational sales assistant.
 // Requires GEMINI_API_KEY in Vercel/hosting environment.
 app.post('/api/assistant/chat', async (req, res) => {
+  const startedAt = Date.now();
   try {
     const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GEMINI_API_KEY || '';
     if (!apiKey) return res.status(503).json({ success: false, error: 'AI anahtarı yapılandırılmamış.' });
     const body = req.body || {};
     const page = String(body.page || '/');
     const activeProduct = body.activeProduct || null;
-    const products = Array.isArray(body.products) ? body.products.slice(0, 8) : [];
-    const catalog = Array.isArray(body.catalog) ? body.catalog.slice(0, 80) : products;
+    const catalog = Array.isArray(body.catalog) ? body.catalog.slice(0, 400) : [];
     const faqs = Array.isArray(body.faqs) ? body.faqs.slice(0, 30) : [];
     const contact = body.contact && typeof body.contact === 'object' ? body.contact : {};
     const craftsmanship = Array.isArray(body.craftsmanship) ? body.craftsmanship.slice(0, 8) : [];
     const language = ['tr','en','ar'].includes(body.language) ? body.language : 'tr';
     const messages = Array.isArray(body.messages) ? body.messages.slice(-10) : [];
-    const productSummary = products.map((p: any) => ({
-      id: p?.id, name: p?.name, category: p?.category, collectionGroup: p?.collectionGroup, subCollection: p?.subCollection, modelCode: p?.modelCode, subtitle: p?.subtitle, tagline: p?.tagline, description: p?.description,
-      dimensions: p?.dimensions, materials: p?.materials,
-      colors: Array.isArray(p?.colors) ? p.colors.map((c: any) => c?.name).filter(Boolean).slice(0, 10) : [],
-      features: Array.isArray(p?.features) ? p.features.slice(0, 8) : []
-    }));
-    const catalogSummary = catalog.map((p:any)=>({id:p?.id,name:p?.name,category:p?.category,collectionGroup:p?.collectionGroup,subCollection:p?.subCollection,modelCode:p?.modelCode,subtitle:p?.subtitle,tagline:p?.tagline,description:String(p?.description||'').slice(0,500),dimensions:p?.dimensions,materials:p?.materials,colors:Array.isArray(p?.colors)?p.colors.map((c:any)=>c?.name).filter(Boolean).slice(0,8):[],features:Array.isArray(p?.features)?p.features.slice(0,6):[]}));
-    const languageInstruction = language === 'en' ? 'Reply in clear, natural English.' : language === 'ar' ? 'أجب باللغة العربية الواضحة والطبيعية.' : 'Türkçe, doğal ve sıcak konuş.';
-    const systemInstruction = `Sen İrem Comfort'ın dijital satış ve ürün danışmanısın. ${languageInstruction} Kendini gerçek insanmış gibi tanıtma. Kullanıcı sohbet başlatırsa doğal cevap ver; her mesajı satışa çevirme. Ürün ve koleksiyon önerirken yalnızca aşağıdaki canlı ürün kataloğundaki gerçek kayıtlara dayan; model kodu, taban koleksiyonu, alt koleksiyon, renk, numara, malzeme ve özellikleri doğru eşleştir. Bir ürün hakkında bilgi verirken ürün adını ve mümkünse model kodunu belirt. Katalogda olmayan ürün, renk, stok, fiyat, sertifika, üretim kapasitesi, ihracat ülkesi veya kesin teslim tarihi uydurma. Teslimat ve sipariş koşullarında yalnızca verilen SSS kayıtlarını kullan; bilgi yoksa satış ekibine yönlendir. Geniş/taraklı ayak, sabo, sandalet, günlük kullanım ve toptan mağaza ihtiyacına göre en fazla 3 uygun model öner ve nedenini açıkla. Koleksiyon sorulursa koleksiyon adını ve o koleksiyondaki ürünleri kullan. Bir seferde yalnızca gerekli tek netleştirme sorusunu sor. Kullanıcı yetkili isterse insan desteği teklif et. İletişim bilgileri: ${JSON.stringify({phone:contact.phone,whatsapp:contact.whatsapp,email:contact.email,address:contact.address,hours:contact.showroomHours})}. Sık sorulan sorular: ${JSON.stringify(faqs.map((f:any)=>({q:f.question,a:f.answer})))}. Üretim bilgileri: ${JSON.stringify(craftsmanship.map((x:any)=>({title:x.title,description:x.description,points:x.detailPoints})))}. Ürün kataloğu: ${JSON.stringify(catalogSummary)}. Sayfa: ${page}. Aktif ürün: ${activeProduct ? JSON.stringify(productSummary.find((p:any) => p.id === activeProduct.id) || activeProduct) : 'yok'}.`;
-    const contents = messages.map((m: any) => ({
-      role: m?.sender === 'visitor' ? 'user' : 'model',
-      parts: [{ text: String(m?.text || '').slice(0, 1800) }]
-    })).filter((m: any) => m.parts[0].text);
-    if (!contents.length) return res.status(400).json({ success: false, error: 'Sohbet mesajı bulunamadı.' });
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const aiResponse = await fetch(endpoint, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ system_instruction: { parts: [{ text: systemInstruction }] }, contents, generationConfig: { temperature: 0.75, maxOutputTokens: 300 } })
-    });
-    const data: any = await aiResponse.json().catch(() => null);
-    if (!aiResponse.ok) {
-      console.error('Gemini assistant error:', aiResponse.status, data);
-      return res.status(502).json({ success: false, error: 'AI yanıtı alınamadı.' });
+    const latestVisitor = [...messages].reverse().find((m:any)=>m?.sender==='visitor');
+    const query = String(latestVisitor?.text || '').trim();
+    const image = body.image && typeof body.image.data === 'string' ? body.image : null;
+    const norm = (v:any) => String(v || '').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    const searchable = (p:any) => norm([p.name,p.modelCode,p.category,p.collectionGroup,p.subCollection,p.subtitle,p.tagline,p.description,p.materials,...(p.features||[]),...(p.colors||[]).map((c:any)=>c?.name)].join(' '));
+    const closedToeIntent = /(onu kapali|kapali burun|kapali on|kapali ayakkabi|closed toe|closed front|مغلق من الامام)/i.test(norm(query));
+    const openToeIntent = /(onu acik|acik burun|open toe)/i.test(norm(query));
+    let matched:any[] = [];
+    let action:any = null;
+    let imageAnalysis = '';
+    if (!image && (closedToeIntent || openToeIntent)) {
+      const patterns = closedToeIntent ? /(onu kapali|kapali burun|kapali on|kapali)/i : /(onu acik|acik burun|acik on|sandalet)/i;
+      matched = catalog.filter((p:any)=>patterns.test(searchable(p)));
+      if (matched.length) action = { type:'filter_products', url:'/urunler?ara='+encodeURIComponent(closedToeIntent?'önü kapalı':'önü açık') };
     }
-    const text = data?.candidates?.[0]?.content?.parts?.map((p: any) => p?.text || '').join('').trim();
-    if (!text) return res.status(502).json({ success: false, error: 'AI boş yanıt verdi.' });
-    return res.json({ success: true, text, model: 'gemini-2.5-flash-lite' });
-  } catch (err: any) {
-    console.error('Gemini assistant route error:', err);
-    return res.status(500).json({ success: false, error: 'AI servisi geçici olarak kullanılamıyor.' });
+    const catalogSummary = catalog.map((p:any)=>({id:p?.id,name:p?.name,modelCode:p?.modelCode,category:p?.category,collectionGroup:p?.collectionGroup,subCollection:p?.subCollection,description:String(p?.description||'').slice(0,220),materials:p?.materials,features:p?.features,colors:Array.isArray(p?.colors)?p.colors.map((c:any)=>c?.name).filter(Boolean).slice(0,5):[]}));
+    const languageInstruction = language === 'en' ? 'Reply in clear, natural English.' : language === 'ar' ? 'أجب باللغة العربية الواضحة والطبيعية.' : 'Türkçe, doğal ve sıcak konuş.';
+    const systemInstruction = `Sen İrem Comfort'ın hızlı dijital satış danışmanısın. Yanıtını yalnızca JSON olarak ver: {\"answer\":\"kısa yanıt\",\"productIds\":[\"katalogdaki gerçek ürün id değerleri\"]}. Ürün sorusu/fotoğraf eşleştirmesinde en fazla 3 gerçek ürün id döndür; eşleşme yoksa productIds boş olsun. ${languageInstruction} Yalnızca verilen gerçek ürün kayıtlarını kullan; bulunmayan özellik, stok, fiyat, sertifika, kapasite veya teslimat uydurma. Önü kapalı/açık gibi net özellik isteğinde ürün kayıtlarını filtrele ve yalnızca eşleşenleri öner. Fotoğraf geldiğinde önce ürünün görünür tasarım özelliklerini analiz et; katalogdaki ürünlerle karşılaştır, birebir eşleşme yoksa en yakın görsel/tasarım benzerlerini seç. Fotoğraftan kesin model kodu uydurma. En fazla 3 gerçek ürün öner. Bilgi yoksa kısaça belirt. Sık sorulan sorular: ${JSON.stringify(faqs.map((f:any)=>({q:f.question,a:f.answer})))}. İletişim: ${JSON.stringify({phone:contact.phone,whatsapp:contact.whatsapp,email:contact.email,address:contact.address})}. Üretim: ${JSON.stringify(craftsmanship.map((x:any)=>({title:x.title,description:x.description})))}. Katalog: ${JSON.stringify(catalogSummary)}. Sayfa: ${page}. Aktif ürün: ${activeProduct?JSON.stringify({id:activeProduct.id,name:activeProduct.name,modelCode:activeProduct.modelCode}):'yok'}.`;
+    const contents:any[] = messages.map((m:any)=>({role:m?.sender==='visitor'?'user':'model',parts:[{text:String(m?.text||'').slice(0,1600)}]})).filter((m:any)=>m.parts[0].text);
+    if (!contents.length && !image) return res.status(400).json({success:false,error:'Sohbet mesajı bulunamadı.'});
+    if (image) {
+      const mimeType = String(image.mimeType || '');
+      if (!/^image\/(jpeg|png|webp)$/i.test(mimeType) || String(image.data).length > 9_500_000) return res.status(400).json({success:false,error:'JPG, PNG veya WEBP türünde 7 MB altında fotoğraf yükleyin.'});
+      if (!contents.length) contents.push({role:'user',parts:[{text:'Bu ürün fotoğrafını analiz et ve katalogdaki aynı veya en benzer modelleri bul.'}]});
+      contents[contents.length-1].parts.push({inline_data:{mime_type:mimeType,data:String(image.data)}});
+    }
+    if (matched.length) {
+      const names = matched.slice(0,3).map((p:any)=>p.name+' ('+(p.modelCode||p.id)+')').join(', ');
+      const text = language==='en' ? `I found ${matched.length} closed-front models in our catalog. I’m opening the matching products for you: ${names}.` : language==='ar' ? `وجدت ${matched.length} طرازات مغلقة من الأمام. سأعرض لك المنتجات المطابقة: ${names}.` : `Kataloğumuzda isteğinize uyan ${matched.length} önü kapalı model buldum. Yalnızca bu modelleri görmek için ürünleri filtreliyorum: ${names}.`;
+      return res.json({success:true,text,action,responseTimeMs:Date.now()-startedAt,matchedCount:matched.length});
+    }
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const aiResponse = await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system_instruction:{parts:[{text:systemInstruction}]},contents,generationConfig:{temperature:0.25,maxOutputTokens:260}})});
+    const data:any = await aiResponse.json().catch(()=>null);
+    if (!aiResponse.ok) { console.error('Gemini assistant error:',aiResponse.status,data); return res.status(502).json({success:false,error:'AI yanıtı alınamadı.'}); }
+    const raw = data?.candidates?.[0]?.content?.parts?.map((p:any)=>p?.text||'').join('').trim();
+    if (!raw) return res.status(502).json({success:false,error:'AI boş yanıt verdi.'});
+    let parsed:any = null;
+    try { parsed = JSON.parse(raw.replace(/^```json\s*/i,'').replace(/\s*```$/,'')); } catch { parsed = null; }
+    const selectedIds = Array.isArray(parsed?.productIds) ? parsed.productIds.map(String).slice(0,3) : [];
+    const selectedProducts = selectedIds.map((id:string)=>catalog.find((p:any)=>String(p.id)===id)).filter(Boolean);
+    if (selectedProducts.length) action = {type:'filter_products',url:'/urunler?secili='+encodeURIComponent(selectedProducts.map((p:any)=>p.id).join(','))};
+    const answer = String(parsed?.answer || raw).slice(0,1600);
+    return res.json({success:true,text:answer,action,model:'gemini-2.5-flash-lite',responseTimeMs:Date.now()-startedAt,matchedProducts:selectedProducts.map((p:any)=>({id:p.id,name:p.name,modelCode:p.modelCode}))});
+  } catch(err:any) {
+    console.error('Gemini assistant route error:',err);
+    return res.status(500).json({success:false,error:'AI servisi geçici olarak kullanılamıyor.'});
   }
 });
 
