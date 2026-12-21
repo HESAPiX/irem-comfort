@@ -193,7 +193,7 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
     setTimeout(async () => {
       let assistantReply: ConversationMessage | null = null;
       try {
-        const catalogForAi = (collectionItems?.length ? collectionItems : COLLECTION_ITEMS).slice(0, 80);
+        const catalogForAi = (collectionItems?.length ? collectionItems : COLLECTION_ITEMS).slice(0, 300);
         const productsForAi = (activeProduct ? [activeProduct, ...viewedProducts] : viewedProducts).slice(0, 8);
         const aiRes = await fetch('/api/assistant/chat', {
           method: 'POST',
