@@ -3936,7 +3936,7 @@ app.post('/api/assistant/chat', async (req, res) => {
     try { parsed = JSON.parse(raw.replace(/^```json\s*/i,'').replace(/\s*```$/,'')); } catch { parsed = null; }
     const selectedIds = Array.isArray(parsed?.productIds) ? parsed.productIds.map(String).slice(0,3) : [];
     const selectedProducts = selectedIds.map((id:string)=>catalog.find((p:any)=>String(p.id)===id)).filter(Boolean);
-    if (image && selectedProducts.length) action = {type:'filter_products',url:'/urunler?secili='+encodeURIComponent(selectedProducts.map((p:any)=>p.id).join(','))};
+    if (selectedProducts.length) action = {type:'filter_products',url:'/urunler?secili='+encodeURIComponent(selectedProducts.map((p:any)=>p.id).join(','))};
     const answer = String(parsed?.answer || raw).slice(0,1600);
     return res.json({success:true,text:answer,action,model:'gemini-2.5-flash-lite',responseTimeMs:Date.now()-startedAt,matchedProducts:selectedProducts.map((p:any)=>({id:p.id,name:p.name,modelCode:p.modelCode}))});
   } catch(err:any) {
