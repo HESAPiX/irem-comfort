@@ -19,7 +19,25 @@ async function withPdf(c:Catalog, publicViewer=false){
   if (publicViewer && c.pdfUrl) return {...c, pdfUrl:`${API}/catalogs/${encodeURIComponent(c.id)}/pdf`};
   return c;
 }
-export async function listCatalogs(admin=false){const r=await fetch(admin?`${API}/catalogs/admin/list`:`${API}/catalogs`,{cache:'no-store',headers:admin?{Authorization:`Bearer ${getCatalogAdminToken()}`} : undefined});if(!r.ok)return [];const d=await r.json();return(d.catalogs||[]).map(clean).sort((a:Catalog,b:Catalog)=>Number(b.year)-Number(a.year)||b.createdAt-a.createdAt);}
+export async function listCatalogs(admin=false){
+  const url=admin?`${API}/catalogs/admin/list`:`${API}/catalogs`;
+  const headers=admin?{Authorization:`Bearer ${getCatalogAdminToken()}`}:undefined;
+  let lastError:unknown;
+  // Retry brief empty/error responses while the local storage service warms up.
+  for(let attempt=0;attempt<4;attempt++){
+    try{
+      const r=await fetch(url,{cache:'no-store',headers});
+      if(!r.ok) throw new Error(`Katalog servisi HTTP ${r.status}`);
+      const d=await r.json();
+      const items=Array.isArray(d?.catalogs)?d.catalogs:[];
+      if(items.length||attempt===3) return items.map(clean).sort((a:Catalog,b:Catalog)=>Number(b.year)-Number(a.year)||b.createdAt-a.createdAt);
+      lastError=new Error('Katalog arşivi henüz hazır değil.');
+    }catch(error){lastError=error;if(attempt===3)throw error;}
+    await new Promise(resolve=>setTimeout(resolve,[350,800,1400][attempt]||1400));
+  }
+  if(lastError) throw lastError;
+  return [];
+}
 export async function getCatalog(id:string,admin=false){const r=await fetch(`${API}/catalogs/${admin?`admin/${encodeURIComponent(id)}`:encodeURIComponent(id)}`,{cache:'no-store',headers:admin?{Authorization:`Bearer ${getCatalogAdminToken()}`} : undefined});if(!r.ok)return undefined;const d=await r.json();return d.catalog?withPdf(clean(d.catalog), !admin):undefined;}
 async function uploadData(id:string,data:Blob,filename:string){const bytes=new Uint8Array(await data.arrayBuffer());let binary='';const chunk=0x8000;for(let i=0;i<bytes.length;i+=chunk)binary+=String.fromCharCode(...bytes.subarray(i,i+chunk));const base64=btoa(binary);const r=await fetch(`${API}/catalogs/upload`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${getCatalogAdminToken()}`},body:JSON.stringify({id,data:`data:${data.type||'application/octet-stream'};base64,${base64}`,filename})});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.error||'Dosya yüklenemedi.');return (d.rawUrl || d.url) as string;}
 export async function saveCatalog(catalog:Catalog){const value:any={...catalog};if(value.pdfLibraryId){

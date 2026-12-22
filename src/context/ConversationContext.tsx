@@ -224,8 +224,7 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
             confidenceScore: 96,
             matchedProduct: activeProduct || undefined,
             actionButtons: [
-              { label: 'Toptan Bilgi Al', type: 'quick_reply', payload: 'Toptan sipariş ve seri şartları hakkında bilgi almak istiyorum.' },
-              { label: 'Canlı Desteğe Bağlan', type: 'quick_reply', payload: 'Canlı destek ekibinizle görüşmek istiyorum.' }
+              { label: 'Toptan Bilgi Al', type: 'quick_reply', payload: 'Toptan sipariş ve seri şartları hakkında bilgi almak istiyorum.' }
             ]
           };
         }
@@ -242,22 +241,23 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
         assistantReply = { ...assistantReply, text: `Tabii, ben ${advisorName}. ${assistantReply.text}` };
       }
 
+      // Never force a human handoff for greetings or ordinary product questions.
+      // Keep the conversation helpful and ask one focused follow-up instead.
       const confidence = Number(assistantReply.confidenceScore || 0);
       const looksLikeFailure = /\b(anlamadım|anlayamadım|bilmiyorum|yardımcı olamam|netleştireyim)\b/i.test(assistantReply.text);
       if (confidence < 60 || looksLikeFailure) {
-        const nextStreak = lowConfidenceStreak + 1;
-        setLowConfidenceStreak(nextStreak);
-        if (nextStreak >= 2) {
-          setIsHumanSupportModalOpen(true);
-          assistantReply = {
-            ...assistantReply,
-            text: `Bu konuda sizi daha fazla bekletmeyeyim. Benim elimdeki bilgilerle net ve doğru bir cevap veremiyorsam, satış ekibimizden bir yetkiliyle görüştüreyim. İsterseniz iletişim bilgilerinizi bırakın; talebiniz doğrudan ekibe iletilsin.`,
-            actionButtons: [
-              { label: 'Yetkiliye Bağlan', type: 'live_support' },
-              { label: 'Soruyu Bir Kez Daha Açıklayın', type: 'quick_reply', payload: text }
-            ]
-          };
-        }
+        setLowConfidenceStreak(0);
+        assistantReply = {
+          ...assistantReply,
+          text: language === 'en'
+            ? 'I want to give you accurate information. Could you tell me the model, color or feature you are looking for?'
+            : language === 'ar'
+            ? 'أريد تزويدك بمعلومات دقيقة. هل يمكنك تحديد الموديل أو اللون أو الميزة التي تبحث عنها؟'
+            : 'Size doğru bilgi verebilmem için biraz daha ayrıntı paylaşır mısınız? Aradığınız modelin rengini, kullanımını veya istediğiniz özelliği yazabilirsiniz.',
+          actionButtons: [
+            { label: language === 'en' ? 'Explore products' : language === 'ar' ? 'استكشف المنتجات' : 'Ürünleri İncele', type: 'quick_reply', payload: language === 'en' ? 'Show me the products.' : language === 'ar' ? 'اعرض المنتجات.' : 'Ürünleri göster.' }
+          ]
+        };
       } else {
         setLowConfidenceStreak(0);
       }
