@@ -377,7 +377,8 @@ export class ConversationEngine {
     // Step 7 & 8: Generate ONE natural, structured response
     let rawResponseText = this.generateStructuredResponse(intent, knowledge.combinedSentences, knowledge.matchedProducts, context);
 
-    if (knowledge.confidenceScore < 60 && intent.primaryIntent !== 'greeting') {
+    // KnowledgeEngine confidence is normalized to 0..1, not 0..100.
+    if (knowledge.confidenceScore < 0.60 && intent.primaryIntent !== 'greeting') {
       const advisorName = getAdvisorName(context);
       rawResponseText = `Ben ${advisorName}. Bunu doğrudan cevaplamak için elimde yeterli bilgi yok. İsterseniz biraz daha anlatın; ürün, koleksiyon veya toptan satışla ilgiliyse birlikte bakalım. İsterseniz de sizi yetkili satış ekibine bağlayabilirim.`;
     }
@@ -391,10 +392,10 @@ export class ConversationEngine {
       intent.primaryIntent === 'product_recommendation' ||
       intent.primaryIntent === 'product_comfort' ||
       intent.primaryIntent === 'size_fit' ||
-      intent.primaryIntent === 'color_variants' ||
-      intent.primaryIntent === 'wholesale_inquiry'
+      intent.primaryIntent === 'color_variants'
     ) {
-      smartCards = scoredMatches.map(m => ({
+      // Never attach generic product matches to a wholesale/policy question.
+      smartCards = scoredMatches.filter(m => m.score > 60).map(m => ({
         product: m.product,
         score: m.score,
         matchReason: m.matchReason,
