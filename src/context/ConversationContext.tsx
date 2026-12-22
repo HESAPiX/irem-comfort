@@ -266,6 +266,7 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
       setMessages(fullHistory);
       setIsTyping(false);
       if (aiData?.action?.type === 'filter_products' && aiData.action.url) {
+        try { sessionStorage.setItem('ic_assistant_return_pending', '1'); } catch { /* storage may be unavailable */ }
         window.setTimeout(() => { window.location.href = aiData.action.url; }, 900);
       }
       conversationLogger.logAssistantResponse(sessionId, assistantReply, undefined, undefined, window.location.pathname || 'home', activeProduct);
@@ -310,6 +311,12 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
   }, [checkAndShowBetaNotice]);
 
   const closeChat = useCallback(() => {
+    // Start a clean visitor-facing chat after closing; conversation logger records remain intact.
+    const resetList = [INITIAL_WELCOME_MSG];
+    setMessages(resetList);
+    setIsTyping(false);
+    setLowConfidenceStreak(0);
+    crmService.updateRecord({ conversationHistory: resetList });
     setIsOpen(false);
   }, []);
 
