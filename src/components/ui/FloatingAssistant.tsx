@@ -40,6 +40,9 @@ export const FloatingAssistant: React.FC = () => {
   const [imageBusy, setImageBusy] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
+  const [showReturnToAssistant, setShowReturnToAssistant] = useState(() => {
+    try { return sessionStorage.getItem('ic_assistant_return_pending') === '1'; } catch { return false; }
+  });
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Check if visitor sent at least one message and if they already submitted a rating
@@ -138,7 +141,22 @@ export const FloatingAssistant: React.FC = () => {
       </AnimatePresence>
 
       {/* 2. Premium Floating Toggle Button */}
-      {!isOpen && (
+      {!isOpen && showReturnToAssistant ? (
+        <motion.button
+          onClick={() => {
+            try { sessionStorage.removeItem('ic_assistant_return_pending'); } catch { /* ignore */ }
+            setShowReturnToAssistant(false);
+            openChat();
+          }}
+          whileHover={{ scale: 1.03 }}
+          whileTap={{ scale: 0.97 }}
+          className="relative flex items-center gap-2 px-4 py-3 rounded-full bg-gradient-to-r from-[#062050] to-[#0A3680] text-white shadow-2xl border-2 border-[#D4AF37] cursor-pointer z-40"
+          aria-label="Dijital asistana geri dön"
+        >
+          <ArrowRight className="w-4 h-4 rotate-180 text-amber-300" />
+          <span className="text-xs sm:text-sm font-extrabold">Dijital Asistana Dön</span>
+        </motion.button>
+      ) : !isOpen && (
         <motion.button
           onClick={toggleChat}
           whileHover={{ scale: 1.05 }}
