@@ -3879,8 +3879,7 @@ app.post("/_functions/submitReset", resetHandler);
 app.post("/api/reset-password", resetHandler);
 
 
-// Free-tier Gemini conversational sales assistant.
-// Requires GEMINI_API_KEY in Vercel/hosting environment.
+// Gemini conversational sales assistant. API key is read only from the self-hosted server environment.
 app.post('/api/assistant/chat', async (req, res) => {
   const startedAt = Date.now();
   try {
@@ -3889,7 +3888,7 @@ app.post('/api/assistant/chat', async (req, res) => {
     const body = req.body || {};
     const page = String(body.page || '/');
     const activeProduct = body.activeProduct || null;
-    const catalog = Array.isArray(body.catalog) ? body.catalog.slice(0, 400) : [];
+    const catalog = Array.isArray(body.catalog) ? body.catalog.slice(0, 400) : []; // Complete active product pool supplied by ImageContext: seeded and admin-added products.
     const faqs = Array.isArray(body.faqs) ? body.faqs.slice(0, 30) : [];
     const contact = body.contact && typeof body.contact === 'object' ? body.contact : {};
     const craftsmanship = Array.isArray(body.craftsmanship) ? body.craftsmanship.slice(0, 8) : [];
@@ -3912,7 +3911,7 @@ app.post('/api/assistant/chat', async (req, res) => {
     }
     const catalogSummary = catalog.map((p:any)=>({id:p?.id,name:p?.name,modelCode:p?.modelCode,category:p?.category,collectionGroup:p?.collectionGroup,subCollection:p?.subCollection,description:String(p?.description||'').slice(0,220),materials:p?.materials,features:p?.features,colors:Array.isArray(p?.colors)?p.colors.map((c:any)=>c?.name).filter(Boolean).slice(0,5):[]}));
     const languageInstruction = language === 'en' ? 'Reply in clear, natural English.' : language === 'ar' ? 'أجب باللغة العربية الواضحة والطبيعية.' : 'Türkçe, doğal ve sıcak konuş.';
-    const systemInstruction = `Sen İrem Comfort'ın hızlı dijital satış danışmanısın. Yanıtını yalnızca JSON olarak ver: {\"answer\":\"kısa yanıt\",\"productIds\":[\"katalogdaki gerçek ürün id değerleri\"]}. Ürün sorusu/fotoğraf eşleştirmesinde en fazla 3 gerçek ürün id döndür; eşleşme yoksa productIds boş olsun. ${languageInstruction} Yalnızca verilen gerçek ürün kayıtlarını kullan; bulunmayan özellik, stok, fiyat, sertifika, kapasite veya teslimat uydurma. Önü kapalı/açık gibi net özellik isteğinde ürün kayıtlarını filtrele ve yalnızca eşleşenleri öner. Fotoğraf geldiğinde önce ürünün görünür tasarım özelliklerini analiz et; katalogdaki ürünlerle karşılaştır, birebir eşleşme yoksa en yakın görsel/tasarım benzerlerini seç. Fotoğraftan kesin model kodu uydurma. En fazla 3 gerçek ürün öner. Bilgi yoksa kısaça belirt. Sık sorulan sorular: ${JSON.stringify(faqs.map((f:any)=>({q:f.question,a:f.answer})))}. İletişim: ${JSON.stringify({phone:contact.phone,whatsapp:contact.whatsapp,email:contact.email,address:contact.address})}. Üretim: ${JSON.stringify(craftsmanship.map((x:any)=>({title:x.title,description:x.description})))}. Katalog: ${JSON.stringify(catalogSummary)}. Sayfa: ${page}. Aktif ürün: ${activeProduct?JSON.stringify({id:activeProduct.id,name:activeProduct.name,modelCode:activeProduct.modelCode}):'yok'}.`;
+    const systemInstruction = `Sen İrem Comfort'ın hızlı dijital satış danışmanısın. Yanıtını yalnızca JSON olarak ver: {\"answer\":\"kısa yanıt\",\"productIds\":[\"katalogdaki gerçek ürün id değerleri\"]}. Ürün sorusu/fotoğraf eşleştirmesinde en fazla 3 gerçek ürün id döndür; eşleşme yoksa productIds boş olsun. ${languageInstruction} Yalnızca verilen gerçek ürün kayıtlarını kullan. Bu liste hem yönetim panelinden doğrudan eklenen/yayınlanan ürünleri hem de başlangıç ürünlerini içerir; PDF katalog arşivini ürün kaynağı olarak varsayma. Bulunmayan özellik, stok, fiyat, sertifika, kapasite veya teslimat uydurma. Kullanıcı açıkça istemedikçe insan temsilciye aktarım önerme veya görüşmeyi sonlandırma. Önü kapalı/açık gibi net özellik isteğinde ürün kayıtlarını filtrele ve yalnızca eşleşenleri öner. Fotoğraf geldiğinde önce ürünün görünür tasarım özelliklerini analiz et; verilen tüm aktif ürün kayıtlarıyla karşılaştır, birebir eşleşme yoksa en yakın görsel/tasarım benzerlerini seç. Fotoğraftan kesin model kodu uydurma. En fazla 3 gerçek ürün öner. Bilgi yoksa kısaça belirt. Sık sorulan sorular: ${JSON.stringify(faqs.map((f:any)=>({q:f.question,a:f.answer})))}. İletişim: ${JSON.stringify({phone:contact.phone,whatsapp:contact.whatsapp,email:contact.email,address:contact.address})}. Üretim: ${JSON.stringify(craftsmanship.map((x:any)=>({title:x.title,description:x.description})))}. Katalog: ${JSON.stringify(catalogSummary)}. Sayfa: ${page}. Aktif ürün: ${activeProduct?JSON.stringify({id:activeProduct.id,name:activeProduct.name,modelCode:activeProduct.modelCode}):'yok'}.`;
     const contents:any[] = messages.map((m:any)=>({role:m?.sender==='visitor'?'user':'model',parts:[{text:String(m?.text||'').slice(0,1600)}]})).filter((m:any)=>m.parts[0].text);
     if (!contents.length && !image) return res.status(400).json({success:false,error:'Sohbet mesajı bulunamadı.'});
     if (image) {
@@ -3923,7 +3922,7 @@ app.post('/api/assistant/chat', async (req, res) => {
     }
     if (matched.length) {
       const names = matched.slice(0,3).map((p:any)=>p.name+' ('+(p.modelCode||p.id)+')').join(', ');
-      const text = language==='en' ? `I found ${matched.length} closed-front models in our catalog. I’m opening the matching products for you: ${names}.` : language==='ar' ? `وجدت ${matched.length} طرازات مغلقة من الأمام. سأعرض لك المنتجات المطابقة: ${names}.` : `Kataloğumuzda isteğinize uyan ${matched.length} önü kapalı model buldum. Yalnızca bu modelleri görmek için ürünleri filtreliyorum: ${names}.`;
+      const text = language==='en' ? `I found ${matched.length} closed-front models in our products. I’m opening the matching products for you: ${names}.` : language==='ar' ? `وجدت ${matched.length} طرازات مغلقة من الأمام ضمن منتجاتنا. سأعرض لك المنتجات المطابقة: ${names}.` : `Ürünlerimiz arasında isteğinize uyan ${matched.length} önü kapalı model buldum. Yalnızca bu modelleri görmek için ürünleri filtreliyorum: ${names}.`;
       return res.json({success:true,text,action,responseTimeMs:Date.now()-startedAt,matchedCount:matched.length});
     }
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
