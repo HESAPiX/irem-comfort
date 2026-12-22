@@ -243,9 +243,14 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
 
       // Never force a human handoff for greetings or ordinary product questions.
       // Keep the conversation helpful and ask one focused follow-up instead.
-      const confidence = Number(assistantReply.confidenceScore || 0);
-      const looksLikeFailure = /\b(anlamadım|anlayamadım|bilmiyorum|yardımcı olamam|netleştireyim)\b/i.test(assistantReply.text);
-      if (confidence < 60 || looksLikeFailure) {
+      // Gemini replies use a 0..100 score; the local knowledge engine uses 0..1.
+      // Missing scores are neutral, not zero. Preserve useful fallback answers.
+      const rawConfidence = Number(assistantReply.confidenceScore);
+      const hasConfidence = assistantReply.confidenceScore !== undefined && assistantReply.confidenceScore !== null && Number.isFinite(rawConfidence);
+      const confidence = hasConfidence ? (rawConfidence <= 1 ? rawConfidence * 100 : rawConfidence) : 75;
+      const looksLikeFailure = /\\b(anlamadım|anlayamadım|bilmiyorum|yardımcı olamam|yeterli bilgi yok)\\b/i.test(assistantReply.text);
+      const answerIsActuallyEmpty = assistantReply.text.trim().length < 45;
+      if (confidence < 35 && (answerIsActuallyEmpty || looksLikeFailure)) {
         setLowConfidenceStreak(0);
         assistantReply = {
           ...assistantReply,
