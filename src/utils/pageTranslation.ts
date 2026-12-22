@@ -15,8 +15,10 @@ const isTranslatable = (node: Text) => {
   return true;
 };
 const cacheKey = (target: "en" | "ar", source: string) => CACHE_PREFIX + target + ":" + source;
-function readCache(target: "en" | "ar", source: string): string | null {
-  try { return localStorage.getItem(cacheKey(target, source)); } catch { return null; }
+function readCache(_target: "en" | "ar", _source: string): string | null {
+  // The server's IREM_DATA_DIR translation store is authoritative. Always ask
+  // it for a translation so another phone/browser receives the same saved text.
+  return null;
 }
 function writeCache(target: "en" | "ar", source: string, translated: string) {
   try { localStorage.setItem(cacheKey(target, source), translated); } catch { /* Storage may be unavailable or full. */ }
