@@ -11,6 +11,7 @@ import { TRANSLATIONS, TranslationDictionary } from '../constants/i18n';
 import { CollectionItem, CraftsmanshipStep, ContactInfo, FaqItem, AboutSlide, SystemConfig, SeoConfig, ThemeConfig, ThemePreset, SectionOrderItem, TestimonialItem, Language, AnalyticsMetrics, HeroConfig, FairConfig } from '../types';
 export type { HeroConfig, FairConfig };
 import { deepMerge } from '../utils/deepMerge';
+import { installPageTranslation } from '../utils/pageTranslation';
 import { 
   getTranslatedHero, 
   getTranslatedCraftsmanshipSteps, 
@@ -526,10 +527,13 @@ export const ImageProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, []);
 
-  // Synchronize document lang & dir with current language
+  // Apply the selected language to the entire rendered site, not only the
+  // announcement ticker and the handful of CMS fields with static dictionaries.
+  // The observer also translates route changes, modals, product cards and lazy CMS content.
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+    return installPageTranslation(language);
   }, [language]);
 
   const t = TRANSLATIONS[language] || TRANSLATIONS.tr;
