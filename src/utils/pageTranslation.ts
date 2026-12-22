@@ -68,7 +68,7 @@ async function translateBatch(nodes: Text[], target: "en" | "ar", runId: number)
   }
 }
 type AttributeTask = { element: Element; name: string; source: string };
-function collectAttributes(root: ParentNode = document): AttributeTask[] {
+function collectAttributes(root: ParentNode = document, force = false): AttributeTask[] {
   const tasks: AttributeTask[] = [];
   const elements = root instanceof Element ? [root, ...Array.from(root.querySelectorAll("*"))] : Array.from(root.querySelectorAll("*"));
   elements.forEach(element => {
@@ -81,6 +81,7 @@ function collectAttributes(root: ParentNode = document): AttributeTask[] {
       let translatedForElement = translatedAttributes.get(element);
       if (!translatedForElement) { translatedForElement = new Map(); translatedAttributes.set(element, translatedForElement); }
       const isOurPreviousTranslation = translatedForElement.get(name) === value;
+      if (isOurPreviousTranslation && !force) return;
       if (!isOurPreviousTranslation) originalsForElement.set(name, value);
       const source = originalsForElement.get(name) || value;
       trackedAttributeElements.add(element);
@@ -170,7 +171,7 @@ export function installPageTranslation(target: "tr" | "en" | "ar") {
   document.documentElement.lang = target;
   document.documentElement.dir = target === "ar" ? "rtl" : "ltr";
   void translateBatch(all, target, runId);
-  void translateAttributeTasks(collectAttributes(document.body), target, runId);
+  void translateAttributeTasks(collectAttributes(document.body, true), target, runId);
 
   observer = new MutationObserver(records => {
     if (scanQueued || currentTarget !== target) return;
@@ -199,7 +200,7 @@ export function installPageTranslation(target: "tr" | "en" | "ar") {
             }
           } else if (added.nodeType === Node.ELEMENT_NODE) {
             fresh.push(...collect(added));
-            freshAttributes.push(...collectAttributes(added as Element));
+            freshAttributes.push(...collectAttributes(added as Element, true));
           }
         });
       });
