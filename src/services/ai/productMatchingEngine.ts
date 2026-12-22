@@ -94,7 +94,8 @@ export class ProductMatchingEngine {
       }
 
       // Cap score at 99
-      const finalScore = Math.min(Math.max(score, 60), 98);
+      // Keep the neutral baseline neutral; do not manufacture a 60% match for every item.
+      const finalScore = Math.min(score, 98);
 
       const mainReason = reasons.length > 0 
         ? reasons[0] 
@@ -111,8 +112,8 @@ export class ProductMatchingEngine {
     // Sort descending by score
     scoredList.sort((a, b) => b.score - a.score);
 
-    // Return top 3 products
-    return scoredList.slice(0, 3);
+    // Only return products with an actual query-derived signal, not neutral baseline matches.
+    return scoredList.filter(item => item.score > 50).slice(0, 3);
   }
 
   /**
