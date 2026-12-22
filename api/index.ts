@@ -3973,7 +3973,10 @@ app.post('/api/assistant/chat', async (req, res) => {
     if (!raw) return res.status(502).json({success:false,error:'AI boş yanıt verdi.'});
     let parsed:any = null;
     try { parsed = JSON.parse(raw.replace(/^```json\s*/i,'').replace(/\s*```$/,'')); } catch { parsed = null; }
-    const selectedIds = Array.isArray(parsed?.productIds) ? parsed.productIds.map(String).slice(0,3) : [];
+    const normalizedQuery = norm(query);
+    const isProductIntent = /\\b(terlik|sandalet|sabo|model|ürün|renk|siyah|beyaz|taba|taraklı|ortopedik|rahat|fotoğraf|resim)\\b/.test(normalizedQuery);
+    const isWholesaleOrPolicyIntent = /\\b(toptan|bayi|bayilik|sipariş şart|minimum sipariş|koli|seri|ödeme|vade|iade|değişim|kargo|teslimat)\\b/.test(normalizedQuery);
+    const selectedIds = isProductIntent && !isWholesaleOrPolicyIntent && Array.isArray(parsed?.productIds) ? parsed.productIds.map(String).slice(0,3) : [];
     const selectedProducts = selectedIds.map((id:string)=>catalog.find((p:any)=>String(p.id)===id)).filter(Boolean);
     if (selectedProducts.length) action = {type:'filter_products',url:'/urunler?secili='+encodeURIComponent(selectedProducts.map((p:any)=>p.id).join(','))};
     const answer = String(parsed?.answer || raw).slice(0,1600);
