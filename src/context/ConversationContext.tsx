@@ -224,8 +224,7 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
             confidenceScore: 96,
             matchedProduct: activeProduct || undefined,
             actionButtons: [
-              { label: 'Toptan Bilgi Al', type: 'quick_reply', payload: 'Toptan sipariş ve seri şartları hakkında bilgi almak istiyorum.' },
-              { label: 'Canlı Desteğe Bağlan', type: 'quick_reply', payload: 'Canlı destek ekibinizle görüşmek istiyorum.' }
+              { label: 'Toptan Bilgi Al', type: 'quick_reply', payload: 'Toptan sipariş ve seri şartları hakkında bilgi almak istiyorum.' }
             ]
           };
         }
