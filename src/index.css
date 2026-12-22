@@ -194,3 +194,31 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 767px) {
   .ic-premium-header { min-height: 0; }
 }
+
+
+/* Mobile navigation, Arabic RTL and overflow containment */
+@media (max-width: 1023px) {
+  html, body, #root { max-width: 100%; overflow-x: clip; }
+  body { overscroll-behavior-x: none; }
+  .ic-mobile-menu-scroll {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+  .ic-site-page, .ic-site-page main, .ic-site-page section,
+  .ic-site-page article, .ic-site-page .grid,
+  .ic-site-page .flex { min-width: 0; }
+  .ic-site-page table { display: block; max-width: 100%; overflow-x: auto; }
+  .ic-site-page pre, .ic-site-page code { overflow-wrap: anywhere; white-space: pre-wrap; }
+}
+html[dir="rtl"] body { direction: rtl; }
+html[dir="rtl"] input, html[dir="rtl"] textarea { text-align: right; }
+html[dir="rtl"] .ic-site-page { direction: rtl; }
+@media (max-width: 640px) {
+  .ic-site-page [class*="w-["] { max-width: 100%; }
+  .ic-site-page .sticky { max-width: 100%; }
+  .ic-site-page .text-nowrap { white-space: normal; }
+  .ic-site-page .overflow-x-auto { max-width: 100%; }
+}

@@ -145,16 +145,39 @@ function getTransporter(config: EmailConfig = currentEmailConfig) {
   return null;
 }
 
-// Full-page translation proxy. Text is translated on the server to avoid browser CORS issues.
+// Full-page translation proxy with durable server-side cache.
+// All translation memory is stored on the self-hosted server disk, never in GitHub.
 const translationCache = new Map<string, string>();
+const translationRoot = path.resolve(process.env.IREM_DATA_DIR || (process.env.NODE_ENV === "production" ? "/var/lib/irem-comfort" : path.join(process.cwd(), ".irem-data")));
+const translationDir = path.join(translationRoot, "translations");
+const translationFile = path.join(translationDir, "google-cache.json");
+try {
+  fs.mkdirSync(translationDir, { recursive: true, mode: 0o700 });
+  const saved = JSON.parse(fs.readFileSync(translationFile, "utf8"));
+  if (saved && typeof saved === "object" && !Array.isArray(saved)) {
+    Object.entries(saved).forEach(([key, value]) => { if (typeof value === "string") translationCache.set(key, value); });
+  }
+} catch { /* First run: the persistent translation cache does not exist yet. */ }
+let translationWriteQueue = Promise.resolve();
+function persistTranslationCache() {
+  const snapshot = JSON.stringify(Object.fromEntries(translationCache));
+  translationWriteQueue = translationWriteQueue.then(async () => {
+    await fs.promises.mkdir(translationDir, { recursive: true, mode: 0o700 });
+    const temp = translationFile + ".tmp";
+    await fs.promises.writeFile(temp, snapshot, { mode: 0o600 });
+    await fs.promises.rename(temp, translationFile);
+  }).catch(error => console.error("Translation cache persistence failed:", error));
+  return translationWriteQueue;
+}
 app.post("/api/translate", async (req, res) => {
   try {
     const texts = Array.isArray(req.body?.texts) ? req.body.texts.slice(0, 40) : [];
     const target = String(req.body?.target || "en");
-    if (!["en", "ar"].includes(target)) return res.status(400).json({ error: "Unsupported target language." });
+    if (!["en", "ar"].includes(target)) return res.status(400).json({ error: "Unsupported translation language." });
     if (!texts.length || texts.some((x: any) => typeof x !== "string" || x.length > 1200)) {
       return res.status(400).json({ error: "Invalid translation payload." });
     }
+    let changed = false;
     const translated = await Promise.all(texts.map(async (source: string) => {
       const key = target + ":" + source;
       const cached = translationCache.get(key);
@@ -163,14 +186,22 @@ app.post("/api/translate", async (req, res) => {
       const response = await fetch("https://translate.googleapis.com/translate_a/single?" + params.toString(), {
         headers: { "User-Agent": "Mozilla/5.0 (compatible; IremComfort/1.0)" }
       });
-      if (!response.ok) throw new Error("Translation provider returned " + response.status);
+      if (!response.ok) throw new Error("Google Translate returned " + response.status);
       const data: any = await response.json();
       const value = Array.isArray(data?.[0]) ? data[0].map((part: any[]) => part?.[0] || "").join("") : source;
       translationCache.set(key, value);
-      if (translationCache.size > 12000) translationCache.delete(translationCache.keys().next().value!);
+      changed = true;
       return value;
     }));
-    return res.json({ translations: translated, provider: "Google Translate" });
+    if (translationCache.size > 100000) {
+      const keep = [...translationCache.entries()].slice(-80000);
+      translationCache.clear();
+      keep.forEach(([key, value]) => translationCache.set(key, value));
+      changed = true;
+    }
+    if (changed) await persistTranslationCache();
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({ translations: translated, provider: "Google Translate", storedOnServer: true });
   } catch (error: any) {
     console.error("Translation service error:", error?.message || error);
     return res.status(502).json({ error: "Çeviri servisine şu anda ulaşılamıyor." });
