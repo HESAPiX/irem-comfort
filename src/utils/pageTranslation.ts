@@ -80,10 +80,11 @@ function collectAttributes(root: ParentNode = document): AttributeTask[] {
       if (!originalsForElement) { originalsForElement = new Map(); originalAttributes.set(element, originalsForElement); }
       let translatedForElement = translatedAttributes.get(element);
       if (!translatedForElement) { translatedForElement = new Map(); translatedAttributes.set(element, translatedForElement); }
-      if (translatedForElement.get(name) === value) return;
-      originalsForElement.set(name, value);
+      const isOurPreviousTranslation = translatedForElement.get(name) === value;
+      if (!isOurPreviousTranslation) originalsForElement.set(name, value);
+      const source = originalsForElement.get(name) || value;
       trackedAttributeElements.add(element);
-      tasks.push({ element, name, source: value });
+      tasks.push({ element, name, source });
     });
   });
   return tasks;
