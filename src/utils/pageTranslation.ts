@@ -9,7 +9,7 @@ let currentTarget: "tr" | "en" | "ar" = "tr";
 let scanQueued = false;
 let translationRun = 0;
 const CACHE_PREFIX = "irem_page_translation_v2:";
-const ignoredTags = new Set(["SCRIPT","STYLE","NOSCRIPT","SVG","PATH","TEXTAREA","INPUT","OPTION","CODE","PRE"]);
+const ignoredTags = new Set(["SCRIPT","STYLE","NOSCRIPT","SVG","PATH","TEXTAREA","INPUT","CODE","PRE"]);
 const isTranslatable = (node: Text) => {
   const value = node.nodeValue || "";
   const parent = node.parentElement;
