@@ -1,5 +1,9 @@
 const originals = new WeakMap<Text, string>();
 const translatedValue = new WeakMap<Text, string>();
+const originalAttributes = new WeakMap<Element, Map<string, string>>();
+const translatedAttributes = new WeakMap<Element, Map<string, string>>();
+const trackedAttributeElements = new Set<Element>();
+const translatableAttributes = ["placeholder", "title", "aria-label", "alt"] as const;
 let observer: MutationObserver | null = null;
 let currentTarget: "tr" | "en" | "ar" = "tr";
 let scanQueued = false;
@@ -63,6 +67,50 @@ async function translateBatch(nodes: Text[], target: "en" | "ar", runId: number)
     }
   }
 }
+type AttributeTask = { element: Element; name: string; source: string };
+function collectAttributes(root: ParentNode = document): AttributeTask[] {
+  const tasks: AttributeTask[] = [];
+  const elements = root instanceof Element ? [root, ...Array.from(root.querySelectorAll("*"))] : Array.from(root.querySelectorAll("*"));
+  elements.forEach(element => {
+    if (element.closest('[translate="no"],[data-no-auto-translate="true"],.notranslate,[aria-hidden="true"],[contenteditable="true"]')) return;
+    translatableAttributes.forEach(name => {
+      const value = element.getAttribute(name);
+      if (!value || value.trim().length < 2 || /^[\\d\\s.,:%+\\-/#()]+$/.test(value.trim())) return;
+      let originalsForElement = originalAttributes.get(element);
+      if (!originalsForElement) { originalsForElement = new Map(); originalAttributes.set(element, originalsForElement); }
+      let translatedForElement = translatedAttributes.get(element);
+      if (!translatedForElement) { translatedForElement = new Map(); translatedAttributes.set(element, translatedForElement); }
+      if (translatedForElement.get(name) === value) return;
+      originalsForElement.set(name, value);
+      trackedAttributeElements.add(element);
+      tasks.push({ element, name, source: value });
+    });
+  });
+  return tasks;
+}
+async function translateAttributeTasks(tasks: AttributeTask[], target: "en" | "ar", runId: number) {
+  for (let i = 0; i < tasks.length; i += 35) {
+    if (runId !== translationRun || currentTarget !== target) return;
+    const batch = tasks.slice(i, i + 35).filter(task => task.element.isConnected);
+    if (!batch.length) continue;
+    try {
+      const response = await fetch("/api/translate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ texts: batch.map(task => task.source), target }) });
+      if (!response.ok) throw new Error("Attribute translation failed (" + response.status + ")");
+      const data = await response.json();
+      if (runId !== translationRun || currentTarget !== target) return;
+      batch.forEach((task, index) => {
+        const value = data.translations?.[index];
+        if (task.element.isConnected && typeof value === "string" && value.trim()) {
+          task.element.setAttribute(task.name, value);
+          let translatedForElement = translatedAttributes.get(task.element);
+          if (!translatedForElement) { translatedForElement = new Map(); translatedAttributes.set(task.element, translatedForElement); }
+          translatedForElement.set(task.name, value);
+        }
+      });
+    } catch (error) { console.warn("İrem Comfort attribute translation unavailable.", error); }
+  }
+}
+
 function collect(root: Node) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const found: Text[] = [];
@@ -90,6 +138,12 @@ export function installPageTranslation(target: "tr" | "en" | "ar") {
   if (target === "tr") {
     document.documentElement.lang = "tr";
     document.documentElement.dir = "ltr";
+    trackedAttributeElements.forEach(element => {
+      const originalsForElement = originalAttributes.get(element);
+      originalsForElement?.forEach((value, name) => element.setAttribute(name, value));
+      translatedAttributes.delete(element);
+    });
+    trackedAttributeElements.clear();
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let node: Node | null;
     while ((node = walker.nextNode())) {
@@ -115,6 +169,7 @@ export function installPageTranslation(target: "tr" | "en" | "ar") {
   document.documentElement.lang = target;
   document.documentElement.dir = target === "ar" ? "rtl" : "ltr";
   void translateBatch(all, target, runId);
+  void translateAttributeTasks(collectAttributes(document.body), target, runId);
 
   observer = new MutationObserver(records => {
     if (scanQueued || currentTarget !== target) return;
@@ -123,7 +178,9 @@ export function installPageTranslation(target: "tr" | "en" | "ar") {
       scanQueued = false;
       if (currentTarget !== target || runId !== translationRun) return;
       const fresh: Text[] = [];
+      const freshAttributes: AttributeTask[] = [];
       records.forEach(record => {
+        if (record.type === "attributes" && record.target instanceof Element) freshAttributes.push(...collectAttributes(record.target));
         if (record.type === "characterData" && record.target.nodeType === Node.TEXT_NODE) {
           const text = record.target as Text;
           // Ignore our own translated writes; new CMS/admin text is a fresh Turkish source.
@@ -141,13 +198,15 @@ export function installPageTranslation(target: "tr" | "en" | "ar") {
             }
           } else if (added.nodeType === Node.ELEMENT_NODE) {
             fresh.push(...collect(added));
+            freshAttributes.push(...collectAttributes(added as Element));
           }
         });
       });
       if (fresh.length) void translateNodes([...new Set(fresh)], target);
+      if (freshAttributes.length) void translateAttributeTasks(freshAttributes, target, runId);
     });
   });
-  observer.observe(document.body, { childList: true, characterData: true, subtree: true });
+  observer.observe(document.body, { childList: true, characterData: true, attributes: true, attributeFilter: [...translatableAttributes], subtree: true });
   return () => {
     translationRun += 1;
     if (observer) observer.disconnect();
