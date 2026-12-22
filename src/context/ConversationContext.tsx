@@ -236,16 +236,35 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
         assistantReply = conversationEngine.generateResponse(text, sessionContext);
       }
 
-      if (newMessages.filter(m => m.sender === 'visitor').length === 1 && !/^ben (elif|derya|selin|merve)\b/i.test(assistantReply.text)) {
+      const normalizedVisitorText = text.trim().toLocaleLowerCase('tr-TR').replace(/[!?.\\s]+$/g, '');
+      const isGreeting = /^(merhaba|selam|slm|sa|nasılsın|nasilsin|nasılsınız|nasilsiniz|iyi günler|günaydın|iyi akşamlar|hello|hi|hey)$/.test(normalizedVisitorText);
+      if (isGreeting) {
+        assistantReply = {
+          ...assistantReply,
+          text: /^(nasılsın|nasilsin|nasılsınız|nasilsiniz)$/.test(normalizedVisitorText)
+            ? 'İyiyim, teşekkür ederim! 😊 Size nasıl yardımcı olabilirim? İsterseniz modellerimizi birlikte inceleyebiliriz.'
+            : 'Merhaba, hoş geldiniz! 😊 Hakiki deri terlik ve sandalet modellerimizi, koleksiyonlarımızı ve toptan satış seçeneklerimizi keşfetmenize yardımcı olabilirim. Ne arıyorsunuz?',
+          confidenceLevel: 'High',
+          confidenceScore: 96,
+          actionButtons: [
+            { label: 'Ürünleri İncele', type: 'quick_reply', payload: 'Ürünleri göster.' },
+            { label: 'Toptan Sipariş', type: 'quick_reply', payload: 'Toptan sipariş şartlarını öğrenmek istiyorum.' }
+          ]
+        };
+      }
+      if (newMessages.filter(m => m.sender === 'visitor').length === 1 && !/^ben (elif|derya|selin|merve)\\b/i.test(assistantReply.text)) {
         const advisorName = getSessionAdvisorName(sessionId);
         assistantReply = { ...assistantReply, text: `Tabii, ben ${advisorName}. ${assistantReply.text}` };
       }
 
       // Never force a human handoff for greetings or ordinary product questions.
       // Keep the conversation helpful and ask one focused follow-up instead.
-      const confidence = Number(assistantReply.confidenceScore || 0);
+      // Missing confidence metadata is not a failed answer. In particular, the
+      // local fallback engine may return a perfectly useful reply without a score.
+      const hasConfidenceScore = assistantReply.confidenceScore !== undefined && assistantReply.confidenceScore !== null && Number.isFinite(Number(assistantReply.confidenceScore));
+      const confidence = hasConfidenceScore ? Number(assistantReply.confidenceScore) : 75;
       const looksLikeFailure = /\b(anlamadım|anlayamadım|bilmiyorum|yardımcı olamam|netleştireyim)\b/i.test(assistantReply.text);
-      if (confidence < 60 || looksLikeFailure) {
+      if ((hasConfidenceScore && confidence < 60) || looksLikeFailure) {
         setLowConfidenceStreak(0);
         assistantReply = {
           ...assistantReply,
