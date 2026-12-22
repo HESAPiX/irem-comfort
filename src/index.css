@@ -221,5 +221,4 @@ html[dir="rtl"] .ic-site-page { direction: rtl; }
   .ic-site-page .sticky { max-width: 100%; }
   .ic-site-page .text-nowrap { white-space: normal; }
   .ic-site-page .overflow-x-auto { max-width: 100%; }
-  .ic-site-page .flex:not(.flex-col) { flex-wrap: wrap; }
 }
