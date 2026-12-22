@@ -238,8 +238,19 @@ export const ConversationProvider: React.FC<{ children: ReactNode }> = ({ childr
 
       const normalizedVisitorText = text.trim().toLocaleLowerCase('tr-TR').replace(/[!?.\\s]+$/g, '');
       const isGreeting = /^(merhaba|selam|slm|sa|nasılsın|nasilsin|nasılsınız|nasilsiniz|iyi günler|günaydın|iyi akşamlar|hello|hi|hey)$/.test(normalizedVisitorText);
-      if (isGreeting && !assistantReply.text.trim()) {
-        assistantReply = { ...assistantReply, text: 'İyiyim, teşekkür ederim! 😊 Size nasıl yardımcı olabilirim? İsterseniz modellerimizi birlikte inceleyebiliriz.' };
+      if (isGreeting) {
+        assistantReply = {
+          ...assistantReply,
+          text: /^(nasılsın|nasilsin|nasılsınız|nasilsiniz)$/.test(normalizedVisitorText)
+            ? 'İyiyim, teşekkür ederim! 😊 Size nasıl yardımcı olabilirim? İsterseniz modellerimizi birlikte inceleyebiliriz.'
+            : 'Merhaba, hoş geldiniz! 😊 Hakiki deri terlik ve sandalet modellerimizi, koleksiyonlarımızı ve toptan satış seçeneklerimizi keşfetmenize yardımcı olabilirim. Ne arıyorsunuz?',
+          confidenceLevel: 'High',
+          confidenceScore: 96,
+          actionButtons: [
+            { label: 'Ürünleri İncele', type: 'quick_reply', payload: 'Ürünleri göster.' },
+            { label: 'Toptan Sipariş', type: 'quick_reply', payload: 'Toptan sipariş şartlarını öğrenmek istiyorum.' }
+          ]
+        };
       }
       if (newMessages.filter(m => m.sender === 'visitor').length === 1 && !/^ben (elif|derya|selin|merve)\\b/i.test(assistantReply.text)) {
         const advisorName = getSessionAdvisorName(sessionId);
