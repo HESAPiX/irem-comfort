@@ -1,7 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2026-10-09T17:11:55.768Z",
+  "updatedAt": "2026-12-26T15:50:07.705Z",
   "subscribers": [
+    {
+      "id": "sub-1798300207705-py7y8",
+      "email": "yildiranaksut@hotmail.com",
+      "createdAt": "2026-12-26T15:50:07.705Z",
+      "source": "Ana sayfa teklif ve katalog bildirimi"
+    },
     {
       "id": "sub-1790317274233-voxzh",
       "email": "ixhesap@gmail.com",
