@@ -161,9 +161,10 @@ async function translateDynamicNodes(nodes: Text[], attributes: AttributeTask[],
   uniqueAttributes.forEach(task => pendingRoots.add(task.element));
   pendingRoots.forEach(markPending);
 
+  let completed = false;
   try {
     const sources = [...uniqueNodes.map(sourceFor), ...uniqueAttributes.map(task => task.source)];
-    if (!sources.length) return;
+    if (!sources.length) { completed = true; return; }
     const values = await requestTranslations(sources, target, runId);
     if (runId !== translationRun || currentTarget !== target) return;
     uniqueNodes.forEach((node, index) => {
@@ -172,12 +173,11 @@ async function translateDynamicNodes(nodes: Text[], attributes: AttributeTask[],
       translatedValue.set(node, values[index]);
     });
     applyAttributes(uniqueAttributes, values.slice(uniqueNodes.length));
+    completed = true;
   } catch (error) {
     console.error("Dynamic page translation failed; untranslated content remains concealed.", error);
-    // Keep newly introduced content hidden rather than exposing mixed-language UI.
-    return;
   } finally {
-    if (runId === translationRun && currentTarget === target) pendingRoots.forEach(clearPending);
+    if (completed && runId === translationRun && currentTarget === target) pendingRoots.forEach(clearPending);
   }
 }
 
