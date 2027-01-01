@@ -225,10 +225,9 @@ html[dir="rtl"] .ic-site-page { direction: rtl; }
 
 
 /* Atomic language switching: never expose a half-translated page. */
-html[data-ic-translation-pending] body,
-html[data-ic-translation-error] body {
-  opacity: 0 !important;
-  pointer-events: none !important;
+html[data-ic-translation-pending] body > *,
+html[data-ic-translation-error] body > * {
+  visibility: hidden !important;
 }
 html[data-ic-translation-pending] body::after,
 html[data-ic-translation-error] body::after {
@@ -257,7 +256,7 @@ html[lang="ar"][data-ic-translation-error] body::after {
   content: "خدمة الترجمة غير متاحة مؤقتًا. يرجى تحديث الصفحة والمحاولة مرة أخرى.";
   direction: rtl;
 }
-[data-ic-translation-pending="true"] {
+body [data-ic-translation-pending="true"] {
   visibility: hidden !important;
 }
 html[dir="rtl"] body,
