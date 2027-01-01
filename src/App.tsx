@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { installPageTranslation } from './utils/pageTranslation';
 import { ImageProvider, useAppImages } from './context/ImageContext';
 import { ConversationProvider } from './context/ConversationContext';
 import { IcLoader } from './components/ui/IcLoader';
@@ -37,7 +36,6 @@ function MainAppContent() {
   useEffect(() => { if (localeMatch?.[1]) setLanguage(localeMatch[1] as any); else if (routePath === '/international-wholesale') setLanguage('tr'); }, [localeMatch?.[1], routePath, setLanguage]);
   const [legalDoc, setLegalDoc] = useState<LegalDocType | null>(null);
 
-  useEffect(() => installPageTranslation(language), [language]);
   useEffect(() => {
     const locale = localeMatch?.[1];
     if (!locale) return;
