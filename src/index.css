@@ -222,3 +222,50 @@ html[dir="rtl"] .ic-site-page { direction: rtl; }
   .ic-site-page .text-nowrap { white-space: normal; }
   .ic-site-page .overflow-x-auto { max-width: 100%; }
 }
+
+
+/* Atomic language switching: never expose a half-translated page. */
+html[data-ic-translation-pending] body,
+html[data-ic-translation-error] body {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+html[data-ic-translation-pending] body::after,
+html[data-ic-translation-error] body::after {
+  content: "Loading language…";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #fff;
+  color: #102f59;
+  opacity: 1;
+  pointer-events: auto;
+  font: 700 14px/1.5 'Plus Jakarta Sans', sans-serif;
+  text-align: center;
+}
+html[data-ic-translation-error] body::after {
+  content: "The translation service is temporarily unavailable. Please refresh the page to try again.";
+}
+html[lang="ar"][data-ic-translation-pending] body::after {
+  content: "جارٍ تحميل اللغة العربية…";
+  direction: rtl;
+}
+html[lang="ar"][data-ic-translation-error] body::after {
+  content: "خدمة الترجمة غير متاحة مؤقتًا. يرجى تحديث الصفحة والمحاولة مرة أخرى.";
+  direction: rtl;
+}
+[data-ic-translation-pending="true"] {
+  visibility: hidden !important;
+}
+html[dir="rtl"] body,
+html[dir="rtl"] .ic-site-page {
+  direction: rtl;
+}
+html[dir="rtl"] input,
+html[dir="rtl"] textarea,
+html[dir="rtl"] select {
+  text-align: right;
+}
